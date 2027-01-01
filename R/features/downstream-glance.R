@@ -172,7 +172,7 @@ downstream_glance_campus <- function(persistence) {
 }
 
 # Whom an Against Non-Takers run covers, for its card: the classifications,
-# the home campuses and the terms it was run on (ISSUES M94). The other cards
+# the home campuses and the terms it was run on. The other cards
 # cover every student of the course on one campus; this one covers the
 # students its page's Settings name.
 .glance_similar_scope <- function(meta) {

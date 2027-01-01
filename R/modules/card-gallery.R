@@ -3,7 +3,7 @@
 # Every card variant the helpers in R/modules/ui-helpers.R draw, once each, in
 # the app's own stylesheet, so a change to a card is looked at in one place,
 # in light and dark, before the pages that use it (docs/developers/
-# shiny-modules.md, "Cards"; ISSUES M115). Static: the figures are examples,
+# shiny-modules.md, "Cards"). Static: the figures are examples,
 # written here, and no table is read. tests/e2e/card-gallery.test.mjs checks
 # that every variant of a kind draws its parts alike.
 #

@@ -771,7 +771,7 @@ projection_scope_bar <- function(meta, course_count = TRUE) {
       )
     },
     # A recent term with no first-day count for any course shown: the table
-    # would otherwise show a column of dashes with no reason (ISSUES.md M32).
+    # would otherwise show a column of dashes with no reason (ISSUES E1).
     if (length(meta$undated_terms) > 0L) {
       paste0(
         " | ", paste(meta$undated_terms, collapse = " and "),

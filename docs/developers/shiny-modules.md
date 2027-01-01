@@ -127,22 +127,22 @@ in this table with its reason.
 - Nested modules must pass `session$ns(NULL)` to `signal_load_complete()` so
   its custom-message channel matches the full ID passed to the UI overlay.
   Custom messages do not inherit Shiny's input/output namespaces. Verify that
-  the overlay actually closes after success and validation failure (I31).
+  the overlay actually closes after success and validation failure.
 - **A wait is shown where the reader is.** An overlay inside a hidden subtab is
   not on screen. A view that another view runs for it (Downstream's At a
   Glance runs Against Non-Takers and Next Courses) opens the page's overlay
   for that run, with its own label, and its own overlay only on its own subtab
-  (`page_overlay =`; I82). Runs may follow one another behind one overlay: a
+  (`page_overlay =`). Runs may follow one another behind one overlay: a
   run that starts as the one before ends keeps it open.
 - An overlay that is already on screen when the page arrives (an autorun
   link's, or `open_on_show`) says what one opened by a button says: the
-  estimate embedded at start, then how long it has been working (I83).
+  estimate embedded at start, then how long it has been working.
 - **Nothing table-sized runs when a session starts.** R answers one request at
   a time, so what a module's server does as a session opens is waited for on
   every page, and a deep link's run starts only after it. Choices that are the
   same for every session are built once (`global.R`, or
   `cedar_shared_result()`); work that reads a whole table waits for its own
-  page (I80).
+  page.
 - Always show a clear blue info callout when a run succeeds but returns no rows for the selected criteria. If a secondary tab intentionally ignores one filter (e.g., Trends ignoring exact term codes), do not hide useful secondary results just because the primary table is empty.
 
 **User-facing polish review.**
@@ -190,7 +190,7 @@ once and shared: `cedar_shared_result(key, build)` (`R/modules/ui-helpers.R`),
 called inside a plain reactive after its `req()`. `key` is a list of every
 input that changes the result, with the result's name first. Only a built
 value is stored; a build that fails stores nothing and is tried again
-(ISSUES I75 is what `bindCache(cache = "app")` did instead).
+(`bindCache(cache = "app")` kept the failure for every session).
 
 **A development machine builds nothing ahead.** `cedar_preload_pages <- FALSE`
 in its `config/shiny_config.R` (the file is each machine's own; the template
@@ -206,12 +206,12 @@ comparisons (`course_cohort`, `later_course`, `course_sequence`: the course,
 the campuses and every setting are the key) and what they start from (the
 later-course list, the settings Against Non-Takers opens on), so the first
 session to open a course builds them behind the overlay and every later
-session reads them with no wait (ISSUES M72). A page whose result is assembled from parts, each caught
+session reads them with no wait. A page whose result is assembled from parts, each caught
 on its own, passes `keep =`: a result that lost a part to an error is shown to
 the session that built it and is not stored, so the next reader builds it
 whole. The caught error itself goes through `cedar_notify_caught()`, which
 tells the reader and writes the log: a notice closes by itself, and a page
-left empty by a caught error otherwise leaves nothing to find (ISSUES I85).
+left empty by a caught error otherwise leaves nothing to find.
 
 Sharing leaves one wait: the first person to open the page after each restart
 (every morning's refresh, every deploy) pays for the build, and so does
@@ -299,12 +299,12 @@ session. It writes no Regstats day file (`opt$disk_cache = FALSE`).
 The catalog readings are staged into the catalog store as the queue's last
 job (`catalog_review_preload_jobs()`, `catalog_normalization_staging_job()`,
 about 40 s in one piece). No page waits for it since Draft interpretations was
-retired; it is how production's store gets them (ISSUES M86).
+retired; it is how production's store gets them (ISSUES U34).
 
 Retention is built ahead after Graduation (`retention_preload_jobs()`): its
 seven results for the view it opens on, then for springs, each a job in
 `R/modules/retention-dashboard.R` or `retention_entering_jobs()`. A view not
-built ahead builds each part behind the page's overlay (ISSUES I95).
+built ahead builds each part behind the page's overlay.
 
 DFW Rates is built ahead too, after Graduation (`dfw_rates_payload_job()`,
 `dfw_rates_preload_jobs()`, with its scope in `dfw_rates_default_scope()` and
@@ -332,7 +332,7 @@ Headcount's program choices with nothing picked are the first job of all
 every session asks for them as it starts, on whatever page it opened, because
 the module's set-up fills its Major, Minor and Concentration pickers. They
 were shared already, so the first session of a process counted them for the
-rest, inside its own start (ISSUES M75). **A result every session reads as it
+rest, inside its own start (ISSUES U32). **A result every session reads as it
 starts is built ahead however small**: what it costs is paid once either way,
 and the build-ahead pays it where nobody is waiting.
 
@@ -452,9 +452,9 @@ cedar_linked_server_selectize(
 - Declare the key as `type = "select_server"` in the share spec. The module restores it through `cedar_linked_server_selectize()`; the controller only waits for its real server input value. Never add a second controller-side write, which can make a transient value look ready before module initialization settles.
 - The `selectize_set_value` handler must include selectize's `label` field; adding only `value`/`text` renders the chip as the literal string `undefined`.
 
-**A picker whose list the server rewrites is wrapped in `cedar_refilled_input()`** (`ui-helpers.R`; Headcount's Department, Major, Minor and Concentration, and Enrollment's Subject). Shiny's own refill empties the box and puts back the choice the server knew when it sent the refill, so a choice made since is lost (I154). `www/cedar-refill.js` swaps the list in one step and keeps what the box holds then, if the new list offers it. The refill's `selected` is not read, so a picker the server gives a choice to (a link's, a default) is not wrapped.
+**A picker whose list the server rewrites is wrapped in `cedar_refilled_input()`** (`ui-helpers.R`; Headcount's Department, Major, Minor and Concentration, and Enrollment's Subject). Shiny's own refill empties the box and puts back the choice the server knew when it sent the refill, so a choice made since is lost. `www/cedar-refill.js` swaps the list in one step and keeps what the box holds then, if the new list offers it. The refill's `selected` is not read, so a picker the server gives a choice to (a link's, a default) is not wrapped.
 
-**A box that picks courses is the course box.** Every page that asks for a course out of every course asks with `course_picker_input(input_id, label, multiple)` (`R/modules/ui-helpers.R`), filled with `course_picker_choices(tbl, courses)` (`R/branches/courses.R`, the course dimension's `courses` for the titles) through `cedar_linked_server_selectize()` or `updateSelectizeInput(server = TRUE)`. Before it (M104) Course Dynamics, Enrollment and Waitlists each had their own: bare codes, matched as typed, retired codes interleaved, nothing said while the app was busy, and a reader took the twenty listed for the catalog. The box:
+**A box that picks courses is the course box.** Every page that asks for a course out of every course asks with `course_picker_input(input_id, label, multiple)` (`R/modules/ui-helpers.R`), filled with `course_picker_choices(tbl, courses)` (`R/branches/courses.R`, the course dimension's `courses` for the titles) through `cedar_linked_server_selectize()` or `updateSelectizeInput(server = TRUE)`. Before it Course Dynamics, Enrollment and Waitlists each had their own: bare codes, matched as typed, retired codes interleaved, nothing said while the app was busy, and a reader took the twenty listed for the catalog. The box:
 
 - lists each course once, by the number it carries now and its title, the courses by code. A number a course carried before is not listed (2026-12-15: everyone uses the current number), and the page run for the course names the earlier numbers counted with it in its scope bar: `course_earlier_numbers_chip(course_ids, ...tables)`, a chip reading `Includes earlier numbers` over `course_earlier_numbers()` (`R/branches/courses.R`);
 - finds a course by its code with or without the space (`chem1215`), by part of its title or by a number it carried before (`soc371` lists SOCI 371), through each row's `search` text, which the server searches at each keystroke (Shiny's `selectizeJSON()`: every typed word in it) and the browser filters again;
@@ -479,7 +479,7 @@ primary filter (major > minor > concentration). See the versioned
 
 **A page's own scripts are addressed by their contents.** A browser runs the
 copy of a script it cached, so a deploy that changes `www/<file>.js` would
-leave readers on the old one (ISSUES I122). Load a script in `www/` with
+leave readers on the old one. Load a script in `www/` with
 `cedar_script("<file>.js")`, which adds a fingerprint of the file to its
 address, and a page's own stylesheet and script with
 `cedar_asset_dependency()`, whose version Shiny puts in the address;
@@ -534,7 +534,7 @@ CEDAR's promise is that every number is explainable, not that every
 explanation is on screen. Transparency arrived in layers (subtitles, scope
 strips, open blue boxes, open definition notes, caveat lines), and by November
 2026 most pages opened with how a number was counted instead of what it showed
-(ISSUES M43). Every section now has four parts, in this order:
+(ISSUES E18). Every section now has four parts, in this order:
 
 1. **Title.**
 2. **One plain sentence: the question the section answers**, in words a chair
@@ -573,7 +573,7 @@ Rules:
 - **Blue is for method, and method is behind its link.** An open box is for a caveat
   that changes the reading of the numbers below it (a term in progress, a data
   window cut short), stated in one line. `test-architecture.R` ratchets open
-  `alert alert-info` / `alert-box--info` boxes per file (M43); fold one into a
+  `alert alert-info` / `alert-box--info` boxes per file (ISSUES E18); fold one into a
   method slot and lower the allowance.
 - **One explanation, once.** The visible sentence gives the method panel's
   gist in a few words and never its detail; the panel never repeats the
@@ -670,7 +670,7 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   only what a reading may mean. It reads no number off the chart, so it is
   not the computed sentence the next rule forbids. Course Pairs is the worked
   example (`course_pairs_chart_key()`); pages whose blue "How to read" fold
-  sits under such a chart move it over, page by page (ISSUES M117).
+  sits under such a chart move it over, page by page (ISSUES E31).
 - **No sentence reads the chart, and no trend word is put on it.** A computed
   sentence over or under a chart says what the chart already shows, so it
   goes. A line's trend verdict (rising, falling, steady, up and down) is not
@@ -679,7 +679,7 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   in the verdict until then). Where a verdict is given it is a Trend column
   in the table behind the chart, with the figures it was read from
   (`CEDAR_TREND_WORDS`, `trend_verdict()`, `R/lists/trend_words.R`; ISSUES
-  M87, M108). A count a reader needs beside the chart is a figure
+  E23, U21). A count a reader needs beside the chart is a figure
   (`cedar_takeaway_card()`, `cedar_finding_card()`). A sentence still
   appears where there is no chart to read: why it is empty, in its place
   (`empty_state()`). The words a chart replaced may stay in the page's text
@@ -871,7 +871,7 @@ server never sets it.
 - **Never use a bare `h3()`–`h6()`.** An unclassed heading renders at browser
   default and will not match anything around it. `test-architecture.R` holds
   each file's count of them, of `style =` given a fixed string and of hex
-  colours written in R (M18, M17, M58): a count may only go down
+  colours written in R (ISSUES E14, U19, E21): a count may only go down
   ([ratchets](testing.md#a-backlog-held-by-a-ratchet)).
 - **`description` is not optional in spirit.** If a section genuinely needs no
   sentence, that is a signal the section may not need to exist.
@@ -918,7 +918,7 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
   read the same `cedar-theme` key and carry their own dark values.
 - `tests/e2e/theme.test.mjs` covers the toggle, the remembered choice, a
   table and a figure in both modes. Colours still written into R code are
-  ISSUES M58.
+  ISSUES E21.
 
 ## Module inventory
 
@@ -1014,7 +1014,7 @@ This applies everywhere: cones, branches, trunk, data pipeline scripts, and test
 
 ### Cards
 
-**Every card is one of two kinds, drawn by its helper in `R/modules/ui-helpers.R` and nowhere else.** Read this list before drawing one; Admin > Card Gallery (`?tab=card-gallery`) draws every variant in the app's own stylesheet, in light and dark. A page that needs a look none of them has adds a variant to the helper (its CSS in the Cards block of `www/cedar-custom.css`, the helper's argument, the gallery, and the class list in `test-architecture.R`), in one change: never a class, a style or a wrapper of its own. In December 2026 the cards were drawn eleven ways, with four eyebrows and figures from 23 to 48 pixels, and a College card drawn as a link was underlined (ISSUES M115).
+**Every card is one of two kinds, drawn by its helper in `R/modules/ui-helpers.R` and nowhere else.** Read this list before drawing one; Admin > Card Gallery (`?tab=card-gallery`) draws every variant in the app's own stylesheet, in light and dark. A page that needs a look none of them has adds a variant to the helper (its CSS in the Cards block of `www/cedar-custom.css`, the helper's argument, the gallery, and the class list in `test-architecture.R`), in one change: never a class, a style or a wrapper of its own. In December 2026 the cards were drawn eleven ways, with four eyebrows and figures from 23 to 48 pixels, and a College card drawn as a link was underlined.
 
 | Kind | Helper | Where it sits |
 |---|---|---|

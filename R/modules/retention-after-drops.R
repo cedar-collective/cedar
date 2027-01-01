@@ -90,7 +90,7 @@ retention_after_drops_job <- function(tables, scope) {
 retentionAfterDropsServer <- function(id, tables, scope, shared) {
   moduleServer(id, function(input, output, session) {
     # What was read: NULL when it could not be, and for a scope with no
-    # student a result that says so (return_after_drops_none, ISSUES I153).
+    # student a result that says so (return_after_drops_none).
     read <- reactive({ sc <- scope(); req(sc); shared(retention_after_drops_job(tables, sc), "After Dropping a Class") })
     # The result every output below draws: NULL when there is none to draw.
     result <- reactive({ r <- read(); if (inherits(r, "return_after_drops_none")) NULL else r })

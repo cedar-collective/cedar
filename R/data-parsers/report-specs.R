@@ -89,7 +89,7 @@ report_specs <- list(
     daily = TRUE
   ),
   # Not daily: taken off the scheduled refresh while production's mrgather
-  # could not fetch it (ISSUES.md I43). It can since 2026-11-29; whether it
+  # could not fetch it. It can since 2026-11-29; whether it
   # goes back on is open.
   aa = list(
     label = "Admissions Applicants Detail Guided Adhoc",
@@ -161,7 +161,7 @@ find_report_header_line <- function(csv_file, first_col, max_lines = 50L) {
 #' written, and `system2()` reports that as a warning and a `status`
 #' attribute, which stops nothing. Until 2026-11-23 parse-data.R asked only
 #' that a non-empty file existed, so a conversion cut short was read and
-#' stored as a smaller report (ISSUES.md I79). Here a converter that does not
+#' stored as a smaller report. Here a converter that does not
 #' exit 0 is an error, and what it had written, which is the export unhashed,
 #' is removed.
 #'
@@ -205,7 +205,7 @@ convert_report_export <- function(xlsx_file, csv_file, converter) {
 #' line N"), drops a last line cut off inside a cell ("Discarded single-line
 #' footer"), and keeps a last line cut off after one as a row with its cells
 #' in the wrong columns ("Found and resolved improper quoting"). Each result
-#' looks like a report and is not the one MyReports sent (ISSUES.md I79). Any
+#' looks like a report and is not the one MyReports sent. Any
 #' warning from the read is an error here: no export CEDAR parses raises one
 #' when it is whole.
 #'

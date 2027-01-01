@@ -33,7 +33,7 @@ cedar_institution_id <- function() {
   # The base load_funcs() was given, first. Looking names up the calling
   # frames found a global cedar_base_dir first -- a sourced file runs in the
   # global environment -- and production's config.R sets it to a host path
-  # that does not exist inside the container (ISSUES.md I14).
+  # that does not exist inside the container.
   recorded <- getOption("cedar.base_dir")
   if (!is.null(recorded)) return(recorded)
   for (nm in c("cedar_base_dir", "cedar_root")) {
@@ -251,7 +251,7 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   student_classifications = c("classification", "stage", "stage_label"),
   # One row for each leading digit 0-9 of a course number; level is one of
   # CEDAR_COURSE_LEVELS. The rule is keyed on the leading digit, whatever the
-  # number's length (ISSUES.md I5).
+  # number's length.
   course_levels = c("leading_digit", "level"),
   # One row per (area, course). area is the institution's area number;
   # area_name its name, the same on every row of the area. A course listed
@@ -868,7 +868,7 @@ validate_mapping_files <- function(files) {
   # A confirmed pre-major sits in the unit of the degree it leads to. A target
   # in another unit is almost always a department code standing in for a
   # program code: FFCS once led to FCS -- Family & Child Studies' department,
-  # but pre-Computer Science as a program (ISSUES M25).
+  # but pre-Computer Science as a program.
   every <- pr[blank(pr$in_college), ]
   target_unit <- every$unit_code[match(pr$leads_to, every$program_code)]
   off <- pr$status == "confirmed" & !blank(pr$leads_to) & !blank(pr$unit_code) &
@@ -1017,7 +1017,7 @@ build_subj_dept_map <- function(files) {
 #' row for program_code with a blank in_college. Only confirmed rows assign a unit;
 #' a code with no row, a proposed row, or a no_unit row resolves to NA. Never
 #' falls back to the code itself -- that self-naming fallback is the failure
-#' ADR-002 exists to remove (ISSUES.md I7).
+#' ADR-002 exists to remove.
 #'
 #' @param program_code,college_code Parallel character vectors, one per data
 #'   row: the program code and the college the source recorded the row under.

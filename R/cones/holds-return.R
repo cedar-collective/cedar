@@ -37,7 +37,7 @@
 #
 # The bands read build_gpa_timeline()'s `gpa_entering` (grades before the
 # term, field-reliability.md) and build_credit_timeline()'s
-# `total_credits_entering` (attempted here plus transfer, I91). A student-term
+# `total_credits_entering` (attempted here plus transfer). A student-term
 # whose running totals cannot be rebuilt (`timeline_valid` FALSE or NA) is
 # left out of the bands and counted. One with no GPA entering the term (no
 # graded term before it here) is its own band.

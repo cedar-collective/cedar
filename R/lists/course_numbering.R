@@ -6,7 +6,7 @@
 #
 # A rule keyed on the number's VALUE cannot serve both lengths: the old DESR rule
 # sent every number >= 1000 to "lower", so 3000/4000-level 4-digit courses were
-# classified lower division (ISSUES.md I5). Fall 2026 alone had 289 such
+# classified lower division. Fall 2026 alone had 289 such
 # sections, when Business, Accounting and Population Health renumbered. That is
 # why the file is keyed on one digit and must name all ten.
 .cedar_course_levels <- validate_course_levels(read_institution_file("course_levels"))

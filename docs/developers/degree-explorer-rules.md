@@ -83,7 +83,7 @@ optional styling suggestions. The data/API contract is in
   page asks for more of an area than the University, the plan records it
   (`gen_ed_area_minimums`): the extra credits are cards sourced to the
   program's page, and they fill the flexible Gen Ed choices as extra courses
-  on the board would (ISSUES I97).
+  on the board would.
 - Keep each course code intact when wrapping a preview. Break between options,
   rather than separating a subject prefix from its number to squeeze in a list.
 - Store OR alternatives separately from the AND components of a lecture/lab
@@ -142,7 +142,7 @@ optional styling suggestions. The data/API contract is in
   Gen Ed not required** (from the upper-level semester on, **Any level · upper
   level may count**) and include lower- and upper-level undergraduate
   offerings, with a visible Level column. A slot the college's upper-level
-  minimum needs is never any level (I123): what the courses shown leave of the
+  minimum needs is never any level: what the courses shown leave of the
   minimum is marked on whole slots from the upper-level stage, latest first
   (`degree_upper_level_slots()`); a marked slot says **Upper level**, offers
   upper-level courses only and links to the college's rule, and the board's
@@ -185,7 +185,7 @@ optional styling suggestions. The data/API contract is in
   reveal the plot. Use the full session namespace for loading-completion
   messages from this nested module, including validation and error paths.
   Browser checks must assert that the dialog closes, rather than merely find
-  a plot rendered behind it (ISSUES.md I31).
+  a plot rendered behind it.
 
 ## Spatial layout
 

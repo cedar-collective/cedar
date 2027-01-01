@@ -1511,7 +1511,7 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
   tagList(
     # The one fact that changes how every number here reads (the course's
     # department, not the student's) stays in the sentence; the census rule,
-    # statuses and exclusions are in the collapsed panel (ISSUES M43).
+    # statuses and exclusions are in the collapsed panel (ISSUES E18).
     subtab_header(
       "Credit Hours",
       "Credit hours taught in this department's courses each term, whoever takes them.",

@@ -54,7 +54,7 @@ get_course_planning_history <- function(sections, course_terms, subject_courses,
       first_day_available_seats = if_else(pressure_known, first_day_available_seats, NA_real_),
       pressure_status = case_when(!source_matched ~ "No class-list match", small_cell ~ "Suppressed (<10)",
         # A session that had not begun when the class list was pulled has
-        # dates; it has no first day yet (ISSUES.md I28).
+        # dates; it has no first day yet.
         !first_day_known & first_day_basis %in% "sessions_pending" ~ "Session not yet begun",
         # The status dates are there; the schedule has no start date to read
         # them against, which no re-pull of the class list supplies.

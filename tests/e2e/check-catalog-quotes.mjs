@@ -6,7 +6,7 @@
 // WHY THIS EXISTS
 //
 // A reader who follows a quote's link and cannot find its words stops
-// trusting every other quote on the page (ISSUES I120). Three kinds of quote
+// trusting every other quote on the page. Three kinds of quote
 // failed that way: a concentration's words, linked to its program's page where
 // the concentration is closed; a record field quoted as CEDAR stores it
 // ("concentrationRequiredYes") rather than as the page prints it; and a

@@ -15,7 +15,7 @@ source("dev/demo-data.R")
 target <- if (length(args)) args[[1]] else "/srv/shiny-server/cedar/data"
 # The transform reads the mapping files, builds the dimension tables for its
 # lookup inputs and audits the files, all of which need CEDAR's functions
-# loaded (ISSUES.md I13).
+# loaded.
 # logging.R reads cedar_data_dir at load time for its log paths.
 cedar_base_dir <- getwd()
 cedar_data_dir <- target

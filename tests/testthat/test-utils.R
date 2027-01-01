@@ -200,7 +200,7 @@ test_that("compute_trend threshold suppresses weak trends", {
 })
 
 
-# ISSUES.md I5: course level comes from the leading digit, for 3- and 4-digit
+# Course level comes from the leading digit, for 3- and 4-digit
 # numbers alike. A value-based rule sent every 4-digit number to "lower", so
 # NMNC 3110, BUSA 3001 and ACCT 4430 were counted as lower division.
 test_that("course_level_from_number reads the leading digit at any length", {
@@ -247,7 +247,7 @@ test_that("fmt_points() writes a gap signed, to one decimal, with a minus sign a
   expect_error(fmt_points("4"), "numbers")
 })
 
-# ISSUES I81, M70: Shiny runs the function its own read of server.R returns,
+# ISSUES U29: Shiny runs the function its own read of server.R returns,
 # so that read has to return the one compiled at start.
 test_that("Shiny is handed the server function compiled at start, and an edited file's own", {
   path <- withr::local_tempfile(fileext = ".R")

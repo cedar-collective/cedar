@@ -31,7 +31,7 @@ test_that("EC01: without the degrees a graduate reads as gone, and the scope nar
   every <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                         list(term_type = "fall", min_n = 1L, data_edges = ec01$edges))
   expect_equal(every$n_entering[every$term == 202180L][1], 4L)
-  # An entering term has no classification (ISSUES I92): who is new is opt$entry.
+  # An entering term has no classification (ISSUES D4): who is new is opt$entry.
   expect_error(get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                             list(term_type = "fall", student_level = "UG", min_n = 1L,
                                                  classification = "Freshman, 1st Yr, 1st Sem",
@@ -161,7 +161,7 @@ test_that("EC01: a transfer class can be narrowed by the credits its students br
   expect_equal(nrow(attr(mid, "n_arrival_unknown")), 0L)
 })
 
-test_that("EC01: a transfer student with no record of credit brought is in no band (ISSUES I74)", {
+test_that("EC01: a transfer student with no record of credit brought is in no band", {
   # EC-E's totals are not on record: that is not "brought none".
   programs <- ec01$programs %>%
     dplyr::mutate(overall_credits_attempted = dplyr::if_else(student_id == "EC-E", NA_real_, overall_credits_attempted))

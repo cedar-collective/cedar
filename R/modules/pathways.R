@@ -1316,7 +1316,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     # Populate subject code choices for course timing and pairs
     observe({
       # Each code once before its subject is read: reading it off every
-      # class-list row took 0.7 s of every session's start (ISSUES I80).
+      # class-list row took 0.7 s of every session's start.
       codes <- unique(students$subject_course)
       subjects <- sort(unique(sub(" .*", "", codes[!is.na(codes) & nzchar(codes)])))
       updateSelectizeInput(session, "ct_subject", choices = subjects, server = TRUE)
@@ -3138,7 +3138,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       # Say "matched", not "has coursework": a departure counted here can be a
       # student with no class-list record CEDAR holds for that term. (A table
       # whose student IDs do not join to the class lists at all stops the data
-      # refresh, ISSUES.md I1, so an unmatched departure is not a broken ID.)
+      # refresh, so an unmatched departure is not a broken ID.)
       unseen <- pcc$n_switches - pcc$n_switches_with_courses
       unseen_note <- if (unseen > 0) {
         paste0(" The other ", fmt(unseen),

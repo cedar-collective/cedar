@@ -52,7 +52,7 @@ load_file <- function(path, ext) {
 }
 
 # The stored schema of each fact table, as a version the deploy gate can read
-# off the saved file (ISSUES.md I48). Bump a table's number, by hand, in the
+# off the saved file. Bump a table's number, by hand, in the
 # same change that adds, renames or removes a column it stores, or changes
 # what a stored value means: the next deploy then rebuilds that table before
 # the app starts, and the derived tables after it. A transform edit that
@@ -167,7 +167,7 @@ build_cedar_status_payload <- function(saved_files, generated = Sys.time()) {
 # The status file describes the data directory, not the last run: a run that
 # rebuilt some tables keeps the entries of the others, as long as their files
 # are still there. Until 2026-11-22 each run wrote only its own tables, so a
-# run of one stage left scripts/data-status.sh listing one table (ISSUES.md I78).
+# run of one stage left scripts/data-status.sh listing one table.
 write_cedar_status_file <- function(saved_files, status_file, generated = Sys.time()) {
   status <- build_cedar_status_payload(saved_files, generated)
   if (file.exists(status_file)) {
@@ -206,7 +206,7 @@ encrypt_if_needed <- function(id) {
 # Hash an instructor ID the way parse-data.R hashes the class list's (md5 of
 # the ID), unless it already is a hash. The DESR's report spec hashes nothing,
 # so its PRIM_INST_ID arrived as the employee ID and the saved sections did not
-# join the class list (ISSUES I52). Applied to both sources, so files that
+# join the class list. Applied to both sources, so files that
 # never went through parse-data (the synthetic institution's) come out the
 # same way. NA stays NA.
 hash_instructor_id <- function(id) {
@@ -292,8 +292,8 @@ transform_sections <- function(desrs, data_dir, ext, maps) {
   # subject with no confirmed row is listed by the end-of-transform mapping
   # audit and on Admin > Mappings.
 
-  # The instructor ID is hashed as the class list's is, so a section joins it
-  # (I52). A section carries no faculty attribute: CEDAR has no HR data.
+  # The instructor ID is hashed as the class list's is, so a section joins it.
+  # A section carries no faculty attribute: CEDAR has no HR data.
   desrs$PRIM_INST_ID <- hash_instructor_id(desrs$PRIM_INST_ID)
 
   # ── Transmute to CEDAR model ─────────────────────────────────────────────
@@ -515,7 +515,7 @@ transform_sections <- function(desrs, data_dir, ext, maps) {
 #' never depends on row order. Before 2026-11-07 only "registered first" was
 #' applied, so a student who early-dropped one section and withdrew late from
 #' another could keep the early drop and lose the W: 703 student-course-terms
-#' on the 2026-10-08 pull (ISSUES I50).
+#' on the 2026-10-08 pull.
 #'
 #' @param students Pre-dedup cedar_registrations rows.
 #' @return The rows, one per student_id, term, campus and subject_course.
@@ -625,7 +625,7 @@ transform_students <- function(class_lists, data_dir, ext, maps) {
 
   if ("Subject Code" %in% names(class_lists)) {
     # The course level is derived once here, and reused for the level column
-    # below: one classifier, called once per course table (ISSUES.md I5). No
+    # below: one classifier, called once per course table. No
     # unit is written: the subject, Banner's course college and the level are
     # the keys the loader resolves at every start (ADR-001 step 3).
     class_lists$COURSE_LEVEL <- course_level_from_number(class_lists$SUBJ_CRSE)
@@ -755,7 +755,7 @@ transform_students <- function(class_lists, data_dir, ext, maps) {
 #' Student IDs are hashed once, at parse. A pull that presented an ID in
 #' another surface form (a numeric read that dropped leading zeros) hashes to
 #' another value, and those rows can never be joined again; row counts, terms
-#' and every table on its own still look right (ISSUES.md I1). So each run
+#' and every table on its own still look right. So each run
 #' checks the stored tables (`check_student_id_integrity()`), prints each
 #' table's verdict and every table-term to the log, and stops on a table that
 #' joins in some class-list terms and not at all in others: the source reports
@@ -790,7 +790,7 @@ check_stored_student_ids <- function(spine, tables) {
     stop("[transform-to-cedar.R] ", paste(split, collapse = ", "),
          if (length(split) == 1L) " holds" else " hold", " two student ID spaces: no student in ",
          paste(none$table, none$term, collapse = ", "), " joins to the class lists. ",
-         "Pull the source reports for those terms again (ISSUES.md I1); the by-term table is above.", call. = FALSE)
+         "Pull the source reports for those terms again; the by-term table is above.", call. = FALSE)
   }
   invisible(res)
 }
@@ -825,7 +825,7 @@ transform_student_terms <- function(data_dir, ext) {
   students <- thin_class_list(students)
   programs <- load_saved("programs")
   degrees  <- load_saved("degrees")
-  # Only what a late withdrawal's credits are read from (ISSUES I151).
+  # Only what a late withdrawal's credits are read from.
   sections <- dplyr::distinct(load_saved("sections"), term, crn, credits_min, credits_max)
   edges <- cedar_data_edges(students, degrees = degrees)
   student_terms <- build_student_terms(students, programs, degrees, sections, edges = edges,
@@ -1206,7 +1206,7 @@ transform_programs <- function(academic_studies, data_dir, ext, maps) {
     # Fill missing major_codes via name → code map before dept lookup, for
     # older formats that lack a Banner code column. Never for a concentration:
     # it has no code (code_col = NULL), and a concentration named like a major
-    # is not that major (ISSUES.md I21).
+    # is not that major.
     # Strip "Pre-" prefix so "Pre-History" resolves the same as "History".
     dplyr::mutate(
       .concentration = grepl("Concentration", program_type),
@@ -1224,8 +1224,7 @@ transform_programs <- function(academic_studies, data_dir, ext, maps) {
       # No unit is written here (ADR-001 step 3): the loader resolves each
       # row's major_code under its source_college_code through programs.csv
       # at every start, a concentration under its primary major, and a code
-      # with no confirmed row to NA, never a department named after itself
-      # (ISSUES.md I7).
+      # with no confirmed row to NA, never a department named after itself.
       # is_pre_major comes from programs.csv, stated per code (ADR-002 Stage 4),
       # not inferred from an F prefix. Banner's own program records name every
       # F and XF code the old rule exempted or missed "Pre-" (BS Pre-Exercise
@@ -1235,8 +1234,8 @@ transform_programs <- function(academic_studies, data_dir, ext, maps) {
       # back to Banner's own word, a "Pre-" program name, and says so in
       # pre_major_basis. A concentration is never a pre-major: it is a track
       # within a major, not a program a student is admitted to, so Banner's
-      # "Pre-Law" concentration keeps its name and its own row stays FALSE
-      # (ISSUES.md I21). A pre-major student's major row still says so.
+      # "Pre-Law" concentration keeps its name and its own row stays FALSE.
+      # A pre-major student's major row still says so.
       .pre_in_file = program_pre_major_flags(major_code, files$programs),
       .pre_by_name = grepl("^Pre[- ]", program_name, ignore.case = TRUE),
       # PHRD was the code for undergraduate pre-pharmacy before 202580 (FPHS
@@ -1666,7 +1665,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
   # read: a malformed file stops the transform with every problem listed. The
   # directory comes from the base load_funcs() recorded, as at app startup --
   # a path guessed inside the container is how the deploy's mapping rebuild
-  # once failed (ISSUES.md I14).
+  # once failed.
   mapping_files <- read_institution_mappings(cedar_institution_dir())
   message("  Mapping files: ", nrow(mapping_files$programs), " program rows, ",
           nrow(mapping_files$subjects), " subject rows, ", nrow(mapping_files$units), " units")
@@ -1845,7 +1844,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
 
   # ── Student ID spaces ─────────────────────────────────────────────────────
   # Every student table must join to the class lists on student_id, checked on
-  # the stored tables at every run (ISSUES.md I1); a table holding two ID
+  # the stored tables at every run; a table holding two ID
   # spaces stops it. Reuses the class list, programs and degrees the audit read.
   id_tables <- c(list(cedar_programs = audit_tables$programs, cedar_degrees = audit_tables$degrees),
     lapply(c(cedar_applicants = "cedar_applicants", cedar_student_terms = "cedar_student_terms"), function(name) {
@@ -1885,7 +1884,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     # leaves the app reading stale tables while every step reports success.
     # That is exactly what happened on 2026-08-12: a repull that correctly fixed
     # the student ID spaces never reached the app, and the run said ✅ four
-    # times. Fail here instead. See ISSUES.md I3.
+    # times. Fail here instead.
     absent <- c(
       if (!dir.exists(shared_data_dir)) paste0("cedar_shared_data_dir = ", shared_data_dir),
       if (!dir.exists(local_data_dir))  paste0("cedar_data_dir = ", local_data_dir)
@@ -1964,7 +1963,7 @@ if (!interactive() && !exists("SOURCED_FROM_PARSE_DATA")) {
   if (file.exists("config/config.R")) source("config/config.R")
   # Load CEDAR's functions as scripts/rebuild-programs-if-mappings-changed.R
   # does. Without them the mapping files, the dimension tables and the mapping
-  # audit have nothing to call (ISSUES.md I13).
+  # audit have nothing to call.
   source(file.path("R", "trunk", "load-funcs.R"))
   load_funcs(getwd(), modules = FALSE)
   # The measure tables start at the app's first term, a setting in the app's

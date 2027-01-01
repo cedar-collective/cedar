@@ -218,7 +218,7 @@ test_that("RW01: rows stop at the settled edge; in-progress terms come in only w
 
   # Spring 2021 settled and not yet graded: its rows are read without asking
   # for in-progress terms, and they are labelled in progress all the same,
-  # as the page's charts shade them (I58).
+  # as the page's charts shade them.
   ungraded <- get_major_course_units(test_student_terms_rw, test_students_rw,
                                      list(dept_code = "SPAN", min_n = 1L,
                                           data_edges = rw01_settled_ungraded_edges))
@@ -417,7 +417,7 @@ test_that("RW01: the outside courses term by term, ranked over the terms kept", 
   expect_equal(names(grids), c("ABQ", "EA"))
   abq <- plotly::plotly_build(grids[["ABQ"]])$x$data[[1]]
   expect_equal(abq$type, "heatmap")
-  # One course (ISSUES I76): the colour scale's title is at its side and the
+  # One course: the colour scale's title is at its side and the
   # grid is never shorter than four rows, or the scale has no room to draw.
   built <- plotly::plotly_build(grids[["ABQ"]])$x
   expect_equal(built$data[[1]]$colorbar$title$side, "right")

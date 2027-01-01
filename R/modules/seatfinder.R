@@ -87,7 +87,7 @@ seatfinderServer <- function(id, attempts, sections, edges,
         gen_ed_area    = reactable::colDef(name = "Gen Ed",    maxWidth = 90),
         # A crosslisted course names its partner listings under its code: each
         # has its own limit, and the class's open seats are theirs added
-        # together (ISSUES I132).
+        # together.
         shares_with    = reactable::colDef(show = FALSE),
         subject_course = reactable::colDef(name = "Course",    minWidth = 125,
           cell = function(v, index) {

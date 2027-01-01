@@ -48,7 +48,7 @@ test_that("XC01: each required course counts who passed, who tried and who has n
                "programs lacks program_code")
 })
 
-# ISSUES M64: a scope with no far-along leaver (a small level on one campus)
+# A scope with no far-along leaver (a small level on one campus)
 # read the last term of nobody, and R warned in the app's log.
 test_that("XC01: with no student who left, the result is empty and nothing warns", {
   exit <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt)

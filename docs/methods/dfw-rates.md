@@ -44,7 +44,7 @@ after it: two standard errors from the two rates' attempts
 separate and the ± is a little wider than it needs to be.
 
 **Limits.** A grade of NR counts as not passing. Summer 2025 has 1,479 of them where the summer before had
-none, which raises its rate. The likely reason is that its class list was downloaded early (I61 in
+none, which raises its rate. The likely reason is that its class list was downloaded early (ISSUES D2 in
 `ISSUES.md`).
 
 In code: `classify_enrollment_outcomes()` in `R/trunk/utils.R`, `summarize_attempt_outcomes()` in
@@ -188,6 +188,6 @@ needed, not why a group's grades differ: neither gap holds anything else equal, 
 holds only the GPA. A course on the list gathers students who struggle in their other courses, often
 because they are placed into it; it is not a measure of the course. Course Pairs
 (`get_course_pair_dfw()`) sets one pair of courses beside the same reference; the two readings of a
-course's students, this one and Course Dynamics' (`get_course_similar_students()`), are ISSUES M116.
+course's students, this one and Course Dynamics' (`get_course_similar_students()`), are ISSUES E10.
 
 In code: `R/cones/dfw-group-gaps.R`, `R/cones/dfw-other-courses.R`.

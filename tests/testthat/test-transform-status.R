@@ -43,7 +43,7 @@ test_that("student transform saves one class-list row per course-term and no cla
 test_that("the class-list dedup keeps the row of record for each student-course-term", {
   env <- load_transform_helpers()
   # One student-course-term per case, on two or three CRNs; the expected row
-  # is the one a reader of the loaded class list must see (ISSUES I50).
+  # is the one a reader of the loaded class list must see.
   rows <- tibble::tribble(
     ~student_id, ~crn,  ~registration_status_code, ~final_grade, ~want,
     "early-late", "201", "DR", NA,    FALSE,   # the late withdrawal is the outcome
@@ -75,7 +75,7 @@ test_that("the class-list dedup keeps the row of record for each student-course-
   expect_error(env$dedup_class_list_rows(dplyr::select(rows, -crn)), "lacks crn")
 })
 
-test_that("an instructor ID is hashed as parse-data.R hashes it, once (I52)", {
+test_that("an instructor ID is hashed as parse-data.R hashes it, once", {
   env <- load_transform_helpers()
   hashed <- digest::digest("100000231", algo = "md5")
   # The DESR's employee ID becomes the class list's and HR's hash; a hash is
@@ -113,7 +113,7 @@ test_that("cedar-status writer emits valid JSON with null metadata", {
   expect_equal(parsed$tables$students$rows, 10L)
 })
 
-# ISSUES.md I78: each run wrote only the tables it had built, so a run of one
+# Each run wrote only the tables it had built, so a run of one
 # stage left the status file, and scripts/data-status.sh, listing one table.
 test_that("a run that rebuilds some tables keeps the others in the status file", {
   env <- load_transform_helpers()
@@ -151,7 +151,7 @@ test_that("a run that rebuilds some tables keeps the others in the status file",
   expect_equal(names(jsonlite::fromJSON(status_file)$tables), "holds")
 })
 
-test_that("every transform checks the stored student IDs and stops on a table holding two (I1)", {
+test_that("every transform checks the stored student IDs and stops on a table holding two", {
   env <- load_transform_helpers()
   # A table that joins in one class-list term and not at all in another stops
   # the run, naming the table and the term to pull again; the log above it has
@@ -288,8 +288,8 @@ test_that("the holds transform stops on a column it needs, a date it cannot read
 
 # EC-14: a program's unit comes from programs.csv alone (ADR-002 Stage 3). A
 # confirmed row decides it, minors included; a proposed row or no row leaves
-# none -- never a department named after the code (ISSUES.md I7); and a
-# concentration takes its primary major's unit (I11). Since ADR-001 step 3
+# none -- never a department named after the code; and a
+# concentration takes its primary major's unit. Since ADR-001 step 3
 # the transform stores the keys (the code, Banner's two college values) and
 # the loader attaches the unit; this test runs both, as a start does.
 test_that("a program's unit comes from programs.csv; anything unconfirmed has none", {
@@ -308,7 +308,7 @@ test_that("a program's unit comes from programs.csv; anything unconfirmed has no
     basis = c("decided", "decided", "source_department", "course_taking"),
     status = c("confirmed", "confirmed", "confirmed", "proposed"), evidence = "", notes = "")
   # History names a major, so the name-to-code fill could reach EC14-C's
-  # History concentration if it applied to concentrations (I21).
+  # History concentration if it applied to concentrations.
   mapping_files <- scaffold_mapping_files
   mapping_files$programs <- programs_csv
   dims <- build_cedar_dims(mapping_files)
@@ -360,7 +360,7 @@ test_that("a program's unit comes from programs.csv; anything unconfirmed has no
   expect_false(row("EC14-B", "Major")$is_pre_major)
   expect_false(row("EC14-B", "First Concentration")$is_pre_major)
 
-  # I21: concentrations are not majors. A pre-major's "Pre-Law" concentration
+  # Concentrations are not majors. A pre-major's "Pre-Law" concentration
   # is not a pre-major and keeps Banner's name; the student's major row is
   # still one. A concentration named like a major gets no program code.
   pre_law <- row("EC14-A", "First Concentration")

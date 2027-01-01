@@ -56,7 +56,7 @@ test_that("course pressure retains campus, college and session and uses first-da
   expect_equal(nrow(h$pressure), 10L)
 })
 
-test_that("a crosslisted class's partner listing has its own seats and first-day fill (I138)", {
+test_that("a crosslisted class's partner listing has its own seats and first-day fill", {
   # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class, with its
   # own 100 seats and 58 students on the first day. It reads as it does when
   # it is a class of its own.
@@ -91,7 +91,7 @@ test_that("status-date coverage names undated terms from the data", {
   expect_error(class_list_status_date_coverage(select(test_students, -registration_date)), "registration_date")
 })
 
-# EC-11c (ISSUES.md I28): every row is dated, but the 2H session began after the
+# EC-11c: every row is dated, but the 2H session began after the
 # pull. Its first day is pending, not undated, and the begun session's count is
 # kept as a lower bound rather than reported as the course's first day.
 test_that("a session not yet begun leaves the first day pending, with the begun count kept", {
@@ -128,7 +128,7 @@ test_that("a session not yet begun leaves the first day pending, with the begun 
   expect_false(h$pressure$pressure_status[h$pressure$part_term == "1"] == "Session not yet begun")
 })
 
-# ISSUES.md I28: a section the schedule gives no start date was filed with the
+# A section the schedule gives no start date was filed with the
 # rows that have no status dates, and its reason said so. EC-11c's rows all
 # carry status dates; here its 2H section loses its start date, then its
 # schedule row.

@@ -46,7 +46,7 @@
     Output
       Not selected: 1 of 3 recent fall terms with first-day enrollment at or above 90% of scheduled capacity; historical and trend demand remain within 10 seats of scheduled capacity
 
-# a trend exactly at the seat gap counts on every platform (I34)
+# a trend exactly at the seat gap counts on every platform
 
     Code
       cat(screen$inclusion_reason)

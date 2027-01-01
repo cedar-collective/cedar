@@ -12,7 +12,7 @@
 #
 # The rules that matter:
 #   - `enrolled` is registered OR late-dropped: enrolled at census. This is
-#     CEDAR's one definition of an enrolled student-term (ISSUES.md I44).
+#     CEDAR's one definition of an enrolled student-term.
 #   - A row exists for every student with any class-list row or any program
 #     declaration that term, so waitlist-only, early-drop-only and declared-but-
 #     not-registered students are visible with enrolled = FALSE.
@@ -27,7 +27,7 @@
 #     for, it is NA, never FALSE.
 #   - `student_classification` is where the student stood when the term
 #     began: their classification at the end of their previous term at the
-#     same level, from a report pulled after that term's grades (ISSUES I92).
+#     same level, from a report pulled after that term's grades (ISSUES D4).
 #     A first term at the level has none; `classification_source` says why.
 #     `classification_as_pulled` is the report's value, which counts the
 #     term's own credits once its grades post: never read it as a term's.
@@ -79,19 +79,19 @@ STUDENT_TERMS_ATTACHED_COLUMNS <- unname(CEDAR_STUDENT_TERM_UNIT_COLS)
 #     (quality_points, graded_hours, cumulative_*), what build_gpa_timeline()
 #     reads (ADR-001 step 7 group 4).
 #   4 (2026-11-30): completed credits count every grade that earns credit,
-#     C- to D- included (GRADES_EARN_CREDIT, ISSUES I107).
+#     C- to D- included (GRADES_EARN_CREDIT).
 #   5 (2026-12-07): a student whose undergraduate academic-studies pulls
 #     hold more UNM credit than the class lists, by more than
 #     STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE, is not readable
-#     (timeline_valid FALSE; ISSUES I126).
+#     (timeline_valid FALSE).
 #   6 (2026-12-08): student_classification is where the student stood when
 #     the term began; the report's value moves to classification_as_pulled,
-#     and classification_source says where each came from (ISSUES I92).
+#     and classification_source says where each came from (ISSUES D4).
 #   7 (2026-12-18): attempted credits count a course withdrawn from at its
-#     section's credits, held apart as withdrawn_unm_credits (ISSUES I151).
+#     section's credits, held apart as withdrawn_unm_credits.
 STUDENT_TERMS_BUILD_VERSION <- 7L
 
-# Where each student_classification comes from (ISSUES I92):
+# Where each student_classification comes from (ISSUES D4):
 #   previous_term           the end of the student's previous term at the level
 #   previous_term_ungraded  no report of that term pulled after its grades
 #                           carries a classification, so where it left the
@@ -110,7 +110,7 @@ STUDENT_TERMS_FIRST_TERM_SOURCES <- c("first_term_first_time", "first_term_trans
 
 # The UNM credit a student's academic-studies pulls may hold beyond
 # what the class lists hold, at the first level, before the class lists are judged
-# not to hold their whole record: one full term's load (ISSUES I126). Under
+# not to hold their whole record: one full term's load. Under
 # it are grades posted after the class lists' pull and the odd restated
 # total; over it, the student studied here before the class lists begin. The
 # registrar's total is read only for this test, never placed on a term
@@ -131,7 +131,7 @@ STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE <- 18
 #' @param sections `cedar_sections` (`term`, `crn`, `credits_min`,
 #'   `credits_max`): Banner zeroes a late withdrawal's credits on the class
 #'   list, so its attempted credits are its section's, as census credit hours
-#'   count them (filter_sch_rows(), ISSUES I151). Required.
+#'   count them (filter_sch_rows()). Required.
 #' @param edges The result of [cedar_data_edges()] on the same tables. Required
 #'   to carry `last_enrolled_complete`; the build stops without it.
 #' @param files The institution's mapping files, as [read_institution_mappings()]
@@ -155,7 +155,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
                          "credits", "subject_course", "course_title", "as_of_date")
   if (missing(sections) || is.null(sections)) {
     stop("[student-terms.R] build_student_terms() needs cedar_sections: a late ",
-         "withdrawal's attempted credits are its section's (ISSUES I151).")
+         "withdrawal's attempted credits are its section's.")
   }
   if (is.null(class_list_descriptions)) {
     class_list_descriptions <- build_class_list_descriptions(students)
@@ -230,7 +230,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
   # ── Precedence: programs wins, class list fills, disagreement is flagged ──
   st <- .student_terms_resolve_description(st)
 
-  # ── Classification at the start of the term (ISSUES I92) ─────────────────
+  # ── Classification at the start of the term (ISSUES D4) ─────────────────
   st <- .student_terms_start_classification(st, students, programs)
 
   # ── Primary major where academic studies has no row: the class list's ────
@@ -285,12 +285,12 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
     dplyr::ungroup()
   # A student who studied here before the class lists begin, was away while
   # they opened and came back, has a first row inside the window but a record
-  # the class lists do not hold: the registrar's total says so (ISSUES I126).
+  # the class lists do not hold: the registrar's total says so.
   unrecorded <- .unrecorded_unm_credit(st, programs)
   n_window <- dplyr::n_distinct(st$student_id[st$timeline_valid])
   st$timeline_valid <- st$timeline_valid & !st$student_id %in% unrecorded
   message(sprintf(
-    "[student-terms.R] %s of the %s students whose rows begin inside the window hold more UNM credit on an academic-studies pull than the class lists, by more than %s credits at the first level: not readable (ISSUES I126).",
+    "[student-terms.R] %s of the %s students whose rows begin inside the window hold more UNM credit on an academic-studies pull than the class lists, by more than %s credits at the first level: not readable.",
     format(n_window - dplyr::n_distinct(st$student_id[st$timeline_valid]), big.mark = ","),
     format(n_window, big.mark = ","), STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE))
 
@@ -362,7 +362,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
 # Enrollment facts per student-term from the class list. Attempted credits are
 # the registered rows with a credit value, de-duplicated as the retired
 # cedar_student_term_credits table did, plus each course withdrawn from late
-# at its section's credits (withdrawn_unm_credits, ISSUES I151): what the
+# at its section's credits (withdrawn_unm_credits): what the
 # student carried at census, the registrar's attempted hours.
 .student_terms_enrollment <- function(students, sections) {
   # CAMPUS_ROLLUP: these are a student's courses in a term, a curriculum count
@@ -411,7 +411,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
     dplyr::summarize(
       attempted_unm_credits = sum(credits),
       # Credits earned: every grade that earns them (C- to D- included), not
-      # the outcome rates' passing grades (lists/earned_credit.R, I107).
+      # the outcome rates' passing grades (lists/earned_credit.R).
       completed_unm_credits = sum(dplyr::if_else(final_grade %in% GRADES_EARN_CREDIT, credits, 0)),
       quality_points = sum(.points),
       graded_hours = sum(dplyr::if_else(.pointed, credits, 0)),
@@ -459,7 +459,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
 
 # The class list's description of the student that term: one value per
 # column, from the newest pull. Two values inside one pull is an error, not a
-# choice (ISSUES.md I44's neighbour: 111 student-terms carry two
+# choice (111 student-terms carry two
 # classifications, every one from rows pulled on two dates).
 .student_terms_classlist_description <- function(students) {
   cols <- c("student_level", "student_classification", "student_campus", "residency")
@@ -592,7 +592,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
 }
 
 
-# Where the student stood when the term began (ISSUES I92). A report's
+# Where the student stood when the term began (ISSUES D4). A report's
 # classification counts the term's own credits once its grades post and never
 # a later term's, so a term pulled after its grades says where the student
 # stood at its END, one pulled before them (or while it runs) where they stood
@@ -652,7 +652,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
     dplyr::select(-.p_after, -.cl_after, -.arrival, -.end, -.has_previous, -.at_start)
   counts <- table(factor(st$classification_source, STUDENT_TERMS_CLASSIFICATION_SOURCES))
   message(sprintf(
-    "[student-terms.R] classification at the start of the term: %s from the previous term, %s whose previous term has no graded pull, %s first terms (%s first-time, %s transfer), %s with no earlier term on record (ISSUES I92).",
+    "[student-terms.R] classification at the start of the term: %s from the previous term, %s whose previous term has no graded pull, %s first terms (%s first-time, %s transfer), %s with no earlier term on record (ISSUES D4).",
     format(counts[["previous_term"]], big.mark = ","), format(counts[["previous_term_ungraded"]], big.mark = ","),
     format(counts[["first_term_first_time"]] + counts[["first_term_transfer"]], big.mark = ","),
     format(counts[["first_term_first_time"]], big.mark = ","), format(counts[["first_term_transfer"]], big.mark = ","),
@@ -676,7 +676,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL, secti
 }
 
 
-# The students the class lists do not hold whole (ISSUES I126): the largest
+# The students the class lists do not hold whole: the largest
 # UNM credit earned on any of their academic-studies pulls at the
 # institution's first level exceeds the completed credits the class lists
 # hold at that level by more than `tolerance`. Only the registrar running
@@ -891,14 +891,13 @@ name_major_groups <- function(codes, dims) {
 }
 
 # What a page groups and filters a student-term by when it reads
-# classification (ISSUES I92): the term's classification where it has one,
+# classification (ISSUES D4): the term's classification where it has one,
 # "New students" (ARRIVAL_NEW_STUDENTS) on the first term at the level of a student whose record
 # says they arrived that term (first-time or transfer, one group), and "Not known" where
 # the previous term has no graded pull or no earlier term is on record. The
 # table keeps NA and the reason (`classification_source`); a reader shows the
 # group rather than dropping the rows. A previous term whose pull left the
-# classification blank is not known either, never a group with no name
-# (ISSUES I130).
+# classification blank is not known either, never a group with no name.
 CLASSIFICATION_FIRST_TERM <- ARRIVAL_NEW_STUDENTS
 CLASSIFICATION_NOT_KNOWN  <- "Not known"
 
@@ -954,7 +953,7 @@ STUDENT_TERM_ARRIVAL_GROUPS <- c(
 #' For a page that sets a course's students side by side. `by` is one of
 #' `STUDENT_TERM_SPLITS`, described above it. A student's first term at the
 #' level and a start that is not known are groups of their own
-#' (shown_classification(), ISSUES I92), never dropped.
+#' (shown_classification(), ISSUES D4), never dropped.
 #'
 #' @param rows Rows with `student_id` and the term in `term_col`.
 #' @param student_terms `cedar_student_terms`: `classification_source`, with
@@ -1063,7 +1062,7 @@ with_shown_classification <- function(student_terms) {
   if (length(missing) > 0L) {
     stop("[student-terms.R] student_terms is missing required column(s): ",
          paste(missing, collapse = ", "), " (cedar_student_terms build ",
-         STUDENT_TERMS_BUILD_VERSION, ", ISSUES I92).")
+         STUDENT_TERMS_BUILD_VERSION, ", ISSUES D4).")
   }
   student_terms$student_classification <- shown_classification(
     student_terms$student_classification, student_terms$classification_source)
@@ -1092,7 +1091,7 @@ attach_student_term <- function(rows, student_terms, cols) {
 # registration (ADR-001 step 5). Each repeats one student-term value on every
 # course row (about 14 MB a column at 1.85M rows), and cedar_student_terms
 # holds the sanctioned value once, the programs row's where both sources have
-# one (I47: the class list's classification is stamped at the pull).
+# one (the class list's classification is stamped at the pull).
 #
 # The transform saves them once per student-term and pull, with how many rows
 # carried them, as cedar_class_list_descriptions
@@ -1142,8 +1141,7 @@ build_class_list_descriptions <- function(students) {
 #'
 #' A class list saved before 2026-11-07 still carries its description columns
 #' and has no description table beside it; its descriptions are taken from it,
-#' and the log says so. Until the next transform, production reads that file
-#' (ISSUES.md I48).
+#' and the log says so. Until the next transform, production reads that file.
 #'
 #' @param descriptions The saved `cedar_class_list_descriptions`, or NULL when
 #'   no file exists.

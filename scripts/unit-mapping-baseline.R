@@ -141,12 +141,12 @@ reconcile_programs <- function() {
   pr$is_pre_major[unanimous] <- ifelse(pr$pre_today[unanimous], "TRUE", "FALSE")
   # Decided 2026-10-03: where today's rows disagree, the F code decides -- an
   # F or XF (accelerated-online F) code is a pre-major, anything else is not --
-  # overruling pre_major_exempt_codes where they conflict (ISSUES I9).
+  # overruling pre_major_exempt_codes where they conflict.
   mixed <- !is.na(pr$pre_share_today) & !unanimous
   by_code <- grepl("^X?F[A-Z]", pr$program_code)
   pr$is_pre_major[mixed] <- ifelse(by_code[mixed], "TRUE", "FALSE")
   pr$notes[mixed] <- ifelse(by_code[mixed],
-    "Pre-major by its F code; decided 2026-10-03 over mixed Pre- names and pre_major_exempt_codes (ISSUES I9).",
+    "Pre-major by its F code; decided 2026-10-03 over mixed Pre- names and pre_major_exempt_codes.",
     "Not a pre-major (no F code); decided 2026-10-03 over mixed Pre- names.")
   canon_today <- unname(premaj_canon[pr$program_code])
   use_canon <- pr$is_pre_major == "TRUE" & !is.na(canon_today) &

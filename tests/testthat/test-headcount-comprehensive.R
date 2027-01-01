@@ -441,7 +441,7 @@ test_that("department scope reads each row's dept_code and needs no name lookup"
   expect_equal(without$data, with_dims$data)
 })
 
-# EC-16 (ISSUES I15): ENG and ASPE each own a major named "Engineering". The
+# EC-16: ENG and ASPE each own a major named "Engineering". The
 # Headcount tab (and Dept Trends, through get_headcount()) and the Dept
 # Dashboard must count each department's own rows -- 3 and 2 -- and agree.
 test_that("Headcount and the Dept Dashboard count a department's own rows alike", {

@@ -98,7 +98,7 @@
          > Degree Hours: “120”
          > description: “Grand Total Credits: 130”
 
-# the board's math sentence names the route's math course, or says what the start adds (I97)
+# the board's math sentence names the route's math course, or says what the start adds
 
     Code
       roadmap_view(BIOLOGY, "algebra")$math_note

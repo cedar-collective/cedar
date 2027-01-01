@@ -19,7 +19,7 @@ const SEARCH = [
     // What the overlay says once the page is there and before Shiny connects,
     // read after the page's own DOM-ready handlers have run. An autorun link
     // opens it from the <head> script; it said a bare "Loading…" until it
-    // closed, with no estimate and no running count (ISSUES I83).
+    // closed, with no estimate and no running count.
     await page.evaluateOnNewDocument(() => {
       document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         const box = document.getElementById('waitlist-loading-overlay');

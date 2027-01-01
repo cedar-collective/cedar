@@ -105,7 +105,7 @@ the course-term table's by a handful of rows a term.
 |---|---|
 | Class standing | `student_term_group(by = "classification")`: the classification as the term began, a first term here, or not known |
 | First term or continuing | `student_term_group(by = "first_term")`: first-time, transfer, continuing, or not known |
-| Credit load | `attempted_unm_credits` (still registered, plus late withdrawals at the section's credits, since I151), banded at 12, 15 and 18 for the first level in `student_levels.csv`; every other level is one group |
+| Credit load | `attempted_unm_credits` (still registered, plus late withdrawals at the section's credits), banded at 12, 15 and 18 for the first level in `student_levels.csv`; every other level is one group |
 | Major | `primary_major_code`, named through `name_program_codes()` with its code, a pre-major (the mapping file's `is_pre_major`) said to be one |
 
 **Credit load reads late withdrawals only.** `attempted_unm_credits` is counted after the early

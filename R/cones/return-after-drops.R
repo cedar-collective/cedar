@@ -147,7 +147,7 @@ get_return_after_drops <- function(attempts, registrations, sections, student_te
                         get_term_type(student_terms$term) %in% term_type, , drop = FALSE]
   st <- scope_student_terms(st, opt$student_level, opt$campus, opt$college)
   # A scope a reader can choose that holds no student is not malformed input
-  # (a college with no undergraduates, ISSUES I153): the result says so, in a
+  # (a college with no undergraduates): the result says so, in a
   # class of its own, and holds nothing to draw.
   if (nrow(st) == 0L) return(structure(list(meta = meta), class = "return_after_drops_none"))
   keys <- st[c("student_id", "term")]

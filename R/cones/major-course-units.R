@@ -29,7 +29,7 @@
 # opt$include_in_progress, terms up to last_enrolled are added. A row's
 # `in_progress` is cedar_term_in_progress(): its grades have not posted, the
 # right-edge policy's label for current registration, so a settled term not
-# yet graded is in progress too (I58).
+# yet graded is in progress too.
 #
 # opt$grain = "course" answers the same question one level down: the rows
 # are the courses themselves, each under its teaching unit, with the share of
@@ -371,7 +371,7 @@ MAJOR_COURSE_GRID_MIN_ROWS <- 4L
 #'
 #' The margins plus a row each, and never less than MAJOR_COURSE_GRID_MIN_ROWS
 #' of drawing area: the colour scale beside the grid needs that much to draw
-#' (ISSUES I76; a 132px grid drew with the scale's title at its side, a 106px
+#' (a 132px grid drew with the scale's title at its side, a 106px
 #' one did not).
 major_course_grid_height <- function(n_courses) {
   sum(MAJOR_COURSE_GRID_MARGIN) + MAJOR_COURSE_GRID_ROW * max(as.integer(n_courses), MAJOR_COURSE_GRID_MIN_ROWS)
@@ -676,7 +676,7 @@ plot_major_course_units_course_history <- function(history, campuses = NULL) {
       xgap = 2, ygap = 2,
       # The scale's title runs up its side. Above the scale it takes the room
       # a short grid has, the scale's own axis is left with no length, and
-      # plotly stops the draw ("Something went wrong with axis scaling", I76).
+      # plotly stops the draw ("Something went wrong with axis scaling").
       colorbar = list(title = list(text = "Share of majors", side = "right"), tickformat = ".0%")
     ) %>%
       plotly::layout(

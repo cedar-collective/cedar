@@ -44,7 +44,7 @@ get_courses_common <- function(term_courses, enrl_summary) {
   validate_seatfinder_course_keys(enrl_summary, "enrl_summary")
 
   courses_intersect <- intersect(term_courses[["start"]], term_courses[["end"]])
-  # No course in both terms: the same columns, no rows (ISSUES I135: without
+  # No course in both terms: the same columns, no rows (without
   # the difference column the caller's sort stopped the page).
   if (nrow(courses_intersect) == 0) {
     none <- enrl_summary[0, , drop = FALSE]
@@ -114,8 +114,7 @@ get_courses_diff <- function (term_courses) {
 #'
 #' A crosslisted section is one class listed under several codes. Each listing
 #' has its own limit and its own open seats, and there is no limit for the
-#' group, so the class's open seats are its listings' added together (ISSUES
-#' I132). The page names the partners beside the course so a reader can find
+#' group, so the class's open seats are its listings' added together. The page names the partners beside the course so a reader can find
 #' the rest of the class's seats.
 #'
 #' The partners are read over every active section of the terms in scope,
@@ -349,7 +348,7 @@ seatfinder <- function (attempts, courses, opt) {
   # A course's open seats are the seats its sections still have, section by
   # section. A section past its limit reports a negative number: added in, it
   # cancels the open seats of another section, and a course with room in one
-  # section read as having none (ISSUES I131). So `avail` counts open seats
+  # section read as having none. So `avail` counts open seats
   # only, and `over` the students past a limit, each section on its own.
   summary_keys <- dplyr::group_vars(enrl_summary)
   seat_counts <- scoped_sections %>%
@@ -359,8 +358,8 @@ seatfinder <- function (attempts, courses, opt) {
               over  = sum(pmax(-available, 0L), na.rm = TRUE),
               .groups = "drop")
   # The partner listings of each course's crosslisted sections, named beside
-  # it: each code has its own seats, and the class's are theirs added together
-  # (ISSUES I132). NA for a course with no crosslisted section.
+  # it: each code has its own seats, and the class's are theirs added together.
+  # NA for a course with no crosslisted section.
   shared <- seatfinder_shared_listings(courses, scoped_sections, summary_keys)
   enrl_summary <- enrl_summary %>%
     ungroup() %>%

@@ -482,7 +482,7 @@ entering_gpa_band <- function(gpa) {
 
 # ── Entering-credit bands ─────────────────────────────────────────────────────
 # Total credits entering a term (build_credit_timeline()'s
-# total_credits_entering: attempted credits here plus transfer credit, I91),
+# total_credits_entering: attempted credits here plus transfer credit),
 # in 30-credit bands, about a year of full-time study each, for comparisons
 # within students equally far along. A student whose running total cannot be
 # rebuilt (timeline_valid FALSE, or no cedar_student_terms) is "not on record":
@@ -551,7 +551,7 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
     min_band_n       = min_band_n,
     actual_pct       = if (n_covered > 0L) 100 * sum(usable$n_events_focal) / n_covered else NA_real_,
     # The reference rate first: two counts multiplied as integers pass R's
-    # integer limit in a large cell, and the product is NA (I143).
+    # integer limit in a large cell, and the product is NA.
     expected_pct     = if (n_covered > 0L) {
       100 * sum(usable$n_focal * (usable$n_events_reference / usable$n_reference)) / n_covered
     } else NA_real_,
@@ -872,7 +872,7 @@ student_term_aid <- function(programs) {
   # Counted over the whole table at once: which student-term each row belongs
   # to, then whether any of its rows says yes and whether any says no. Asking
   # each student-term in turn (a summarize() over half a million groups) took
-  # 20 of the 50 seconds an Against Non-Takers run spent (ISSUES M68).
+  # 20 of the 50 seconds an Against Non-Takers run spent.
   by_term <- tibble::tibble(student_id = programs$student_id, term = as.integer(programs$term)) %>%
     group_by(student_id, term)
   student_terms <- group_keys(by_term)

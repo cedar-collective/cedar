@@ -72,7 +72,7 @@ normalize_headcount_opt <- function(programs, opt = list(), dims = NULL) {
   opt$college       <- normalize_empty(opt$college)
   opt$dept_code     <- toupper(normalize_empty(opt$dept_code))
   # Majors and minors are picked by program code, never by name: one Banner
-  # name covers several programs (ISSUES I62, M55). Concentrations carry no
+  # name covers several programs. Concentrations carry no
   # code, so they are the one program picked by name.
   # [[ ]], not $: opt$major would partial-match major_codes.
   if (length(opt[["major"]]) || length(opt[["minor"]])) {
@@ -148,7 +148,7 @@ HEADCOUNT_CONCENTRATION_TYPES <- c("First Concentration", "Second Concentration"
 #' majors, a picked major narrows the minors to those its students hold, a
 #' picked minor narrows the concentrations. A department's rows are those whose
 #' own `dept_code` it is (filter_programs_to_dept()), never rows sharing a name
-#' with one of its programs (ISSUES I15, M55). Majors and minors are offered by
+#' with one of its programs. Majors and minors are offered by
 #' program code through program_choices() (a renamed program is one choice;
 #' two sharing a name are two); a concentration has no code and is offered by
 #' name.
@@ -211,7 +211,7 @@ headcount_filter_choices <- function(programs, dims, opt = list()) {
 #' (a concentration takes its primary major's). Matching by program name as
 #' well credited a department with every program sharing a name with one of
 #' its own: ASPE's "Engineering" pulled in 231-246 ENG graduate students a
-#' term (ISSUES.md I15). The Headcount tab, Dept Trends and the Dept Dashboard
+#' term. The Headcount tab, Dept Trends and the Dept Dashboard
 #' all scope through here, so they cannot disagree about which rows count.
 #'
 #' @param programs cedar_programs rows.
@@ -278,7 +278,7 @@ add_headcount_dept_fields <- function(df, dims = NULL) {
 #' equivalent to student-level filtering and safe to apply directly.
 #'
 #' Dept is a row-level filter on each row's own dept_code
-#' (\code{\link{filter_programs_to_dept}}), never on program name (ISSUES I15).
+#' (\code{\link{filter_programs_to_dept}}), never on program name.
 #' Cross-dept combinations (e.g. History major + Anthropology minor) are handled by
 #' using the major/minor/concentration filters directly instead of the dept filter.
 #'
@@ -1123,7 +1123,7 @@ plot_dept_program_headcount <- function(data) {
           hovertemplate = "%{x}<br>Students: %{y}<extra>%{fullData.name}</extra>") %>%
     layout(barmode = "stack",
            # The term labels name the axis; a column name never reaches the
-           # reader (ISSUES M46).
+           # reader.
            xaxis   = list(tickangle = -45, title = ""),
            yaxis   = list(title = "Students"),
            legend  = list(orientation = "h", x = 0, y = -0.2))

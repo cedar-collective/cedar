@@ -386,7 +386,7 @@ paths without running a test.
 
 A change to a page once selected the reports smoke run alone, and the page's
 own suites ran when someone remembered them: two commits left three of Course
-Dynamics' suites failing for two days (ISSUES I111). `--changed` now asks
+Dynamics' suites failing for two days. `--changed` now asks
 `scripts/suite-reach.R` which suites the changed pages reach and runs those.
 The change analysis prints which, and why:
 
@@ -440,7 +440,7 @@ What it does not select:
   change to any page would run it. Each is listed under the answer. So the
   report tour's steps for a page that also has a suite of its own (Dept
   Trends, Enrollment, Course Dynamics' Retention tab) do not run with a
-  change to that page (ISSUES M120).
+  change to that page (ISSUES U45).
 - **`demo` and `fresh-start`**, which the runner asks for by rules of their
   own.
 - **Anything for a style sheet or a script under `www/`**, or for a
@@ -831,7 +831,7 @@ rm -rf tests/testthat/_problems tests/testthat/testthat-problems.rds
 - Don't `source("global.R")`: it starts the interactive setup wizard.
 - Don't hand-source `R/modules/*.R`; use `load_funcs(..., modules = TRUE)`.
 - Don't wait a fixed time in a test. A test held to three seconds failed on a
-  busy machine (ISSUES M74). Wait for the state itself: look, wait, look again,
+  busy machine. Wait for the state itself: look, wait, look again,
   and give up after a stated number of tries, as `set_file_time_back()` does
   (`helper-projection-refresh.R`). `test-architecture.R` holds the number of
   `Sys.sleep()` calls in each test file, and it may only go down.
@@ -892,18 +892,18 @@ the same file. A file with no allowance is allowed none.
 
 | Held | What counts | Entry |
 |---|---|---|
-| Silent fallbacks | an `error = function(e)` handler that hands back a value and tells no one | M11 |
-| Units resolved outside `attach_unit()` | a call of a resolver, or a read of the mapping files | I9 |
-| Open blue boxes | `alert alert-info` or `alert-box--info` | M43 |
-| Fixed waits | `Sys.sleep(` in an R test, `sleep(` in a browser script | M74 |
-| Inline styles | `style =` given a fixed string; one built from a value (a bar's width) is not counted | M17 |
-| Bare headings | `h3(` to `h6(` outside `R/modules/ui-helpers.R` | M18 |
-| Colours written in R | a hex value outside `R/trunk/utils.R`, where the palette is | M58 |
-| A latest term | a line taking `max(term)` or `slice_max(term)` that does not carry `MAX-TERM-OK:` | M3 |
-| Class-list classification | a call of `classify_enrollment_outcomes()` outside `R/trunk/utils.R` | M53 |
-| A DFW count divided by hand | a line dividing a name that holds `dfw` | M54 |
-| A student scope written by hand | `student_level` or `student_campus` tested against an option, in a branch, a cone or a feature | M76 |
-| "This term" on a page | the words "this term" in code (a string a page shows); "this term type" is not counted | M124 |
+| Silent fallbacks | an `error = function(e)` handler that hands back a value and tells no one | ISSUES U23 |
+| Units resolved outside `attach_unit()` | a call of a resolver, or a read of the mapping files | one resolver |
+| Open blue boxes | `alert alert-info` or `alert-box--info` | ISSUES E18 |
+| Fixed waits | `Sys.sleep(` in an R test, `sleep(` in a browser script | waits fail on a busy machine |
+| Inline styles | `style =` given a fixed string; one built from a value (a bar's width) is not counted | ISSUES U19 |
+| Bare headings | `h3(` to `h6(` outside `R/modules/ui-helpers.R` | ISSUES E14 |
+| Colours written in R | a hex value outside `R/trunk/utils.R`, where the palette is | ISSUES E21 |
+| A latest term | a line taking `max(term)` or `slice_max(term)` that does not carry `MAX-TERM-OK:` | ISSUES U5 |
+| Class-list classification | a call of `classify_enrollment_outcomes()` outside `R/trunk/utils.R` | ISSUES U8 |
+| A DFW count divided by hand | a line dividing a name that holds `dfw` | ISSUES U9 |
+| A student scope written by hand | `student_level` or `student_campus` tested against an option, in a branch, a cone or a feature | ISSUES U13 |
+| "This term" on a page | the words "this term" in code (a string a page shows); "this term type" is not counted | name the term |
 
 - **Your change adds one:** write it the way the rule says. The allowance is
   not raised.

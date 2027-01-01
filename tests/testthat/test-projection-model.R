@@ -325,7 +325,7 @@ test_that("a past miss is the schedule's only when a full course's seats moved t
   config <- list(seat_consistency_change = 0.10, saturation_fill_threshold = 0.90,
                  accuracy_close_max_wape = 0.10, accuracy_fair_max_wape = 0.20)
   # One row per case, the patterns of the Spring 2027 courses more than 20%
-  # off (ISSUES.md I40): a course full every term whose seats were cut and
+  # off: a course full every term whose seats were cut and
   # added (ENGL 1110), and one never full whose seats followed its enrollment
   # (FYEX 1110). error is projected minus actual; fill is first day / seats.
   folds <- tibble::tribble(
@@ -643,7 +643,7 @@ test_that("a listed sequence carries its own change and leaves the pooled feeder
   expect_equal(pooled$feeder_courses, "FEED 1, SEQ 1")
 })
 
-# ISSUES.md I28: a pending session's begun count is a lower bound, so it may
+# A pending session's begun count is a lower bound, so it may
 # settle that a threshold was reached but never that it was not, and an
 # undated term has no bound at all.
 test_that("a first day still pending is judged only when its begun sessions already reach the threshold", {
@@ -664,7 +664,7 @@ test_that("a prior term full on the first day adds its unserved waitlist to the 
   # call the term unsaturated. Three students were still waiting at close and
   # never held a seat. Demand was at least 24 + 3 = 27. First day plus the
   # waitlist is 23, below the ever-registered spine, so a floor built that way
-  # lets the early-drop churn absorb the waitlist (ISSUES.md I27).
+  # lets the early-drop churn absorb the waitlist.
   s <- spine_scenarios$capacity_22_waitlist_3
   s$enrollment_history <- dplyr::mutate(
     s$enrollment_history,
@@ -699,8 +699,7 @@ test_that("a prior term full on the first day adds its unserved waitlist to the 
   expect_true(is.na(undated$saturated_prior))
   expect_equal(undated$floor_uplift, 0)
 
-  # Spring 2023's class list was pulled before a later session began (ISSUES.md
-  # I28). The sessions that had begun seat 20 of all 22 seats, 90.9%: the true
+  # Spring 2023's class list was pulled before a later session began. The sessions that had begun seat 20 of all 22 seats, 90.9%: the true
   # fill can only be higher, so saturation is settled and the floor stands,
   # labelled as a lower bound. Seating 15 (68.2%) settles nothing, and the
   # reason names the pending session rather than missing dates.

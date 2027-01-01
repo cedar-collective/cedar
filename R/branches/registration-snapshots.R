@@ -22,8 +22,7 @@
 # rows sum to the course. A crosslisted class is one section, counted under its
 # home listing; students who registered under a partner listing stay on the
 # partner's row, which can therefore hold students and no section. Seats are
-# each listing's own, so a partner listing's row holds its seats (ISSUES
-# I138). No student ID leaves this function.
+# each listing's own, so a partner listing's row holds its seats. No student ID leaves this function.
 
 # 1: a crosslisted class's seats were recorded under its home listing only (a
 #    partner listing's row held 0 seats).

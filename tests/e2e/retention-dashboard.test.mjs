@@ -17,7 +17,7 @@
 // table, every method slot filled; a student level changed alone re-reads
 // nothing, and Show Retention then re-reads the page (as it does for spring
 // terms), the courses-by-GPA section with
-// the rest of the page (ISSUES M67); and the home card's link.
+// the rest of the page; and the home card's link.
 //
 // The two entering-class sections (R/modules/retention-entering-classes.R, the
 // First Year page until 2026-11): a line for each of four semesters with a
@@ -570,7 +570,7 @@ try {
   const catchUpMethod = await page.$eval(`#${NS}method_pace_summer`, (el) => el.textContent.trim().length);
   ok(catchUpMethod > 80, 'the summer and pace section says how it is counted');
   // A bar is one entering class at the spring that ends one year of its time
-  // here (I141): under it, the students behind of those read; in the fold, a
+  // here: under it, the students behind of those read; in the fold, a
   // row a bar whose three parts add up to the students behind.
   const catchUpBars = () => page.evaluate((id) => {
     const r = document.getElementById(id);

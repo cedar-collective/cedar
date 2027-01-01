@@ -375,7 +375,7 @@ test_that("filter_by_term handles 'fall' keyword", {
   expect_true(all(substring(as.character(filtered$term), 5, 6) == "80"))
 })
 
-test_that("filter_by_term reads several term types, and a term type beside a term (I129)", {
+test_that("filter_by_term reads several term types, and a term type beside a term", {
   # A Terms control is a multi-select of term types and terms. Two types, or
   # a type with a term, used to match no row or the term alone.
   ends <- function(rows) sort(unique(substring(as.character(rows$term), 5, 6)))

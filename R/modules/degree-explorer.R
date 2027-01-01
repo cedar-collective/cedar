@@ -86,7 +86,7 @@ degreeExplorerServer <- function(id, catalog, roadmaps, sections, course_terms, 
       req(view())
       showModal(cedar_info_modal("Rules behind this plan",
         p("Generated from the same saved rules, courses, choices and prerequisite graph as the visualization. CEDAR planning preferences are labeled separately."),
-        # The board's own note: what it leaves out, or a disagreement in its catalog record (I100).
+        # The board's own note: what it leaves out, or a disagreement in its catalog record.
         if (nzchar(view()$catalog$notes)) p(class = "text-hint", view()$catalog$notes),
         filter_actions(downloadButton(session$ns("plan_rules_download"), "Download these rules")),
         reactable::reactableOutput(session$ns("plan_rules")), size = "xl", scrollable = TRUE))

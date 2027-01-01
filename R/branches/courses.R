@@ -3,8 +3,8 @@
 # ADR-001 step 4 (docs/developers/architecture-decisions.md, ADR-001). A course is
 # the thing a department teaches across the years; a course code is what the
 # registrar calls it in one term. The two part company when a subject is
-# renamed (SOC became SOCI, ISSUES I45) or a course is renumbered (MGMT 340
-# became ACCT 3401, I37): every reader that groups on `subject_course` then
+# renamed (SOC became SOCI) or a course is renumbered (MGMT 340
+# became ACCT 3401): every reader that groups on `subject_course` then
 # sees two courses, the old one dying and the new one arriving from nowhere.
 #
 # The dimension gives every code in the data one `course_id`: the last code of
@@ -148,7 +148,7 @@ resolve_course_codes <- function(codes, course_code_history) {
 #'   per course_id, CEDAR_COURSES_COLUMNS) and `codes` (one row per code in
 #'   either table, CEDAR_COURSE_CODES_COLUMNS). Both ordered by code. A code
 #'   that appears in the class lists and never on the schedule (the renamed
-#'   subjects' early terms, I45) is a row with `in_sections = FALSE`, never
+#'   subjects' early terms) is a row with `in_sections = FALSE`, never
 #'   dropped.
 build_cedar_courses <- function(sections, students, dims) {
   validate_cedar_dims(dims)
@@ -382,7 +382,7 @@ course_picker_choices <- function(tbl, courses) {
   .courses_need(courses, c("course_id", "course_title"), "course_picker_choices(): courses")
   # distinct(), not unique(): every session fills its course boxes from whole
   # tables as it starts, and unique() on a data frame of the class list's rows
-  # took 2.7 seconds of each session's start (ISSUES I150).
+  # took 2.7 seconds of each session's start.
   pairs <- distinct(data.frame(course_id = tbl$course_id, code = listed, stringsAsFactors = FALSE))
   pairs <- pairs[!is.na(pairs$course_id), , drop = FALSE]
   ids <- unique(pairs$course_id)
@@ -604,7 +604,7 @@ course_earlier_numbers <- function(course_ids, ...) {
 #' * `section_crn` (kind `subject`): a section the schedule lists under one
 #'   subject and the class list under another, the number unchanged. Banner
 #'   applies a subject's rename to old class lists but not to old schedules,
-#'   so the pair appears on hundreds of sections (I45).
+#'   so the pair appears on hundreds of sections.
 #' * `title_match` (kind `course`): a title whose only retired code stopped
 #'   before its only new code began, inside the data window. Codes are first
 #'   resolved through the confirmed rows already in the file, so a pair the

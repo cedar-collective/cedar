@@ -49,7 +49,7 @@ test_programs_rw     <<- cedar_programs_rw      # RW01
 test_students_st     <<- cedar_registrations_st      # ST01: the student-term table, one rule per student
 test_programs_st     <<- cedar_programs_st      # ST01
 test_degrees_st      <<- cedar_degrees_st       # ST01
-test_students_st02   <<- cedar_registrations_st02    # ST02: classification at the start of the term (I92)
+test_students_st02   <<- cedar_registrations_st02    # ST02: classification at the start of the term (ISSUES D4)
 test_programs_st02   <<- cedar_programs_st02    # ST02
 test_students_rp     <<- cedar_registrations_rp       # RP01: next-term return, graduates and next-term drops
 test_degrees_rp      <<- cedar_degrees_rp        # RP01
@@ -77,7 +77,7 @@ test_students_regstats <<- cedar_registrations_regstats # EC-11: prior-only anom
 test_sections_regstats <<- cedar_sections_regstats
 test_sections_course_history <<- cedar_sections_course_history
 test_students_course_history <<- cedar_registrations_course_history
-test_sections_pending_session <<- cedar_sections_pending_session # EC-11c: a session not yet begun (I28)
+test_sections_pending_session <<- cedar_sections_pending_session # EC-11c: a session not yet begun
 test_students_pending_session <<- cedar_registrations_pending_session
 test_students_roadblocks <<- cedar_registrations_roadblocks # EC-12: first eligible outcomes
 test_programs_many_programs <<- cedar_programs_many_programs # EC-13: dept over the rollup threshold

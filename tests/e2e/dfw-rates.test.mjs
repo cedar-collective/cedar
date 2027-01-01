@@ -159,7 +159,7 @@ try {
   const points = (sectionTable.rows || []).map((r) => parseFloat(r[2]));
   ok(points.length > 1 && points.every((v, i) => i === 0 || v <= points[i - 1]),
      `the section table runs from the course furthest apart (${points.slice(0, 3)})`);
-  // textContent: the table is in a closed fold, where innerText reads nothing (I127).
+  // textContent: the table is in a closed fold, where innerText reads nothing.
   const sectionPages = await page.$eval('#dfw_rates-section_table .rt-page-info', (el) => el.textContent).catch(() => '');
   ok(new RegExp(`of ${listedCourses} rows`).test(sectionPages.replace(/,/g, '')),
      `the section table lists the ${listedCourses} courses the direction card counts (${sectionPages})`);
@@ -187,8 +187,8 @@ try {
   ok(shareOf(4) > 90 && shareOf(4) < 100.5, `their shares of the DFW grades add to about 100%, small groups left blank (${shareOf(4).toFixed(1)})`);
   const latestTitle = await page.$eval(`#${NS}standing_latest`, (el) => el.textContent);
   ok(/(Fall|Spring|Summer) \d{4}, Group by Group/.test(latestTitle), 'the latest-term table is headed by its term');
-  // The table is in a closed fold, which readReactable() opens while it reads
-  // (I127). It lists the groups that have a trend, on one page, so there is no
+  // The table is in a closed fold, which readReactable() opens while it reads.
+  // It lists the groups that have a trend, on one page, so there is no
   // page count to read: every group drawn has a row, less every student's line.
   const standingTrend = await readReactable(page, `${NS}standing_trend_table`, { limit: 30 });
   ok(standingTrend.rows?.length >= standing?.names.length - 1 && standingTrend.rows.every((r) => r[0]?.length > 0),

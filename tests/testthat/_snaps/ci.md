@@ -11,7 +11,7 @@
         R/trunk/utils.R                              computation -> R suite; PROJECTION MODEL SOURCE
         => projection model source is in this diff: R/trunk/utils.R
            Merged, it makes the next deploy rebuild both projection bundles: about 45
-           minutes of a deploy step that is stopped at 60 (ISSUES M77, I6). If no
+           minutes of a deploy step that is stopped at 60 (ISSUES U33). If no
            projection reads the change, it belongs in a file that is not on the list
            (bash scripts/projection-model-source.sh prints it). If the model did
            change, say so in the pull request and merge it by itself.

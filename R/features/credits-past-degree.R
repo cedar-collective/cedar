@@ -330,8 +330,7 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
 # with it on record (`n_brought`), and NA under `min_n` of them. Beside it
 # the middle credits of the graduates who brought nothing (`n_brought_none`),
 # NA under `min_n` of them. Read from the
-# rows at the degree's level: a graduate who went on has later graduate pulls
-# (ISSUES I125).
+# rows at the degree's level: a graduate who went on has later graduate pulls.
 # The recent graduates (a row a graduate and major), each with the credit they
 # brought from elsewhere (NA with none on record).
 .past_degree_recent_graduates <- function(graduates, programs, level) {

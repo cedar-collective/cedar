@@ -38,7 +38,7 @@
       
       Not yet known
 
-# against non-takers names the students its run covers (M94)
+# against non-takers names the students its run covers
 
     Code
       cat(scope(build()), "\n")

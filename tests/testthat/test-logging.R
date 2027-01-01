@@ -380,7 +380,7 @@ test_that("concurrent workers append complete timing rows", {
   expect_setequal(written$report_type, paste0("worker_", seq_len(8)))
 })
 
-# ISSUES.md I8: a row that timed out waiting for the lock was dropped with a
+# A row that timed out waiting for the lock was dropped with a
 # console message (8 workers, 7 rows on a saturated machine).
 test_that("a timing row that cannot take the lock waits and lands with the next write", {
   log_file <- tempfile(fileext = ".csv")

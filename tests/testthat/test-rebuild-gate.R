@@ -1,6 +1,6 @@
 context("The deploy's table gate")
 
-# ISSUES.md I22 and I46: shiny-server starts the app's R process on the first
+# Shiny-server starts the app's R process on the first
 # request, which is the deploy's health check, and with app_idle_timeout 0 the
 # process keeps the tables it loaded until the container restarts. So the gate
 # (scripts/rebuild-programs-if-mappings-changed.R, which since ADR-001 step 3
@@ -8,9 +8,9 @@ context("The deploy's table gate")
 # mapping edit rebuilds nothing) runs after the container is replaced and
 # before the health check: a table it rebuilds is on disk before the app reads
 # it (a deploy whose gate ran after the health check never reached the gate
-# when the app could not start without the rebuild, and took the site down:
-# I46), and a rebuild still restarts the container so nothing started
-# meanwhile serves the old table (I22). The deploy's own gate block runs here
+# when the app could not start without the rebuild, and took the site down),
+# and a rebuild still restarts the container so nothing started
+# meanwhile serves the old table. The deploy's own gate block runs here
 # with docker stubbed.
 test_that("the deploy's table gate runs before the first request and restarts on a rebuild", {
   # The script's lines as written; bash ignores their YAML indentation.
@@ -42,7 +42,7 @@ test_that("the deploy's table gate runs before the first request and restarts on
   measures <- run_gate(paste0("[student-terms] cedar_student_terms is current; no rebuild.\n",
                               "[measures] Rebuilt: cedar_attempts, cedar_course_terms, cedar_course_flows."))
   expect_true("DOCKER:compose restart cedar-shiny" %in% measures)
-  # A rebuilt fact table restarts it too (I48).
+  # A rebuilt fact table restarts it too.
   facts <- run_gate("[fact-tables] Rebuilt: sections.")
   expect_true("DOCKER:compose restart cedar-shiny" %in% facts)
   unchanged <- run_gate(paste0("[student-terms] cedar_student_terms is current; no rebuild.\n",
@@ -80,7 +80,7 @@ test_that("the gate builds the measure tables only when they are stale or forced
   expect_error(gate(rebuild_with = function(tables) NULL), "still stale")
 })
 
-# ISSUES.md I48: a fact table saved under another stored schema than the
+# A fact table saved under another stored schema than the
 # transform writes is rebuilt at deploy, its own stage alone; an unstamped
 # file predates stamping and is rebuilt once; a current one costs nothing.
 # The stamp is the one save_cedar_file() writes, read back from the file.

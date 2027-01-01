@@ -131,7 +131,7 @@ jobs:
 
             # Every committed catalog reading ships with its source packet and
             # captured pages in the data directory, or the deploy stops here
-            # and the running app is left as it is (ISSUES I101). The fix is
+            # and the running app is left as it is. The fix is
             # scripts/sync-catalog-store.sh from the machine that holds them.
             docker compose run --rm --no-deps -T cedar-projections \
               scripts/check-catalog-store.R < /dev/null
@@ -201,14 +201,14 @@ jobs:
             # department and college from the mapping files at each start, so
             # a mapping edit takes effect when this deploy restarts the app.
             # (The stale stored dept_code that hid 194 of 229 Radiologic
-            # Sciences students for nine months, ISSUES.md I7, can no longer
+            # Sciences students for nine months can no longer
             # exist.) The measure tables do carry units, so a mapping edit
             # rebuilds them here, in their own process, in minutes. A fact
             # table is rebuilt here only when its saved file stores another
             # schema than the transform now writes (a bumped
             # CEDAR_FACT_SCHEMA_VERSIONS entry, or a file with no stamp):
             # one stage per R process, each with the derived tables built
-            # from it, about 10 minutes for all four (ISSUES.md I48).
+            # from it, about 10 minutes for all four.
             #
             # File times, column lists and stamps only, so a deploy that
             # changed nothing rebuilds nothing. Data-driven staleness stays
@@ -219,11 +219,11 @@ jobs:
             # and that is the health check below. So the gate runs beside no
             # app at all -- the old container is gone and the new one has
             # loaded nothing -- which is the memory concern that kept it off
-            # the start (ISSUES.md I22) answered. And a table the app cannot
+            # the start answered. And a table the app cannot
             # start without is on disk before the app reads it: a deploy whose
             # gate ran after the health check never reached the gate, because
             # the health check failed on the missing column and took the site
-            # down (ISSUES.md I46). The restart page is still up while this
+            # down. The restart page is still up while this
             # runs. A rebuild restarts the container all the same, so nothing
             # that may have started meanwhile outlives the tables it loaded
             # (app_idle_timeout 0); it has loaded nothing, so that is cheap.

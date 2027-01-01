@@ -12,7 +12,7 @@
 #'   subject_course, course_title, level
 #' @param student_terms The `cedar_student_terms` table: the classification
 #'   that selects sophomores is the student-term's, never the class list's,
-#'   which a late pull stamps a step ahead (ISSUES.md I47).
+#'   which a late pull stamps a step ahead.
 #' @param course_terms `cedar_course_terms`, the course enrollment the shares
 #'   are taken against.
 #' @param opt Options list (currently unused - function uses hardcoded filters)
@@ -805,7 +805,7 @@ regstats_near_full_by_college <- function(sat, near_full) {
 #' These are descriptive screens, not statistical significance tests:
 #' \itemize{
 #'   \item \strong{Bumps/Dips:} Directional deviation minus pct_sd times prior SD must exceed min_impacted.
-#'   \item \strong{Drops:} Drops above the usual, minus the same SD band, must exceed min_impacted; a count below its usual is never raised (ISSUES I155). Lifecycle-denominator rates are returned as interpretation context but do not decide the flag.
+#'   \item \strong{Drops:} Drops above the usual, minus the same SD band, must exceed min_impacted; a count below its usual is never raised. Lifecycle-denominator rates are returned as interpretation context but do not decide the flag.
 #'   \item \strong{Concern Tiers:}
 #'     \itemize{
 #'       \item Critical: ±1.5 SD (immediate attention needed)
@@ -915,7 +915,7 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
 
   # The excluded-course list by course, read once over both whole tables: a
   # course the list names under any code it has carried is excluded in every
-  # term and from course_terms, counted by course (drop_excluded_courses(), M39).
+  # term and from course_terms, counted by course (drop_excluded_courses(), ISSUES U7).
   # Every pass below then reads the same courses. The class list is not copied
   # without them: a copy of the whole list was the run's largest cost in
   # memory (about 350 MB of a 0.8 GB peak). Each pass that reads it takes its
@@ -1003,7 +1003,7 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
   # The course-term measure table, scoped by the request's options
   # (filter_course_terms(): an option about one section or one student is an
   # error, never ignored) and cut to the courses the exclusion list leaves,
-  # by course, as the class list and the schedule were above (M39). Every
+  # by course, as the class list and the schedule were above (ISSUES U7). Every
   # term is kept: each target term's baseline is its own earlier offerings.
   cedar_debug("[regstats.R] Filtering cedar_course_terms...")
   course_terms <- filter_course_terms(course_terms, myopt)
@@ -1084,7 +1084,7 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
   # min_impacted. Only more drops than usual is raised. A count of drops grows
   # through the term, so one below its usual says nothing until the term is
   # over: a term not yet begun has no drops, and that was read as a course far
-  # outside its usual range (ISSUES I155).
+  # outside its usual range.
   drops <- drops %>%
     screen_against_history("drop_early", "dr_early_mean", "pop_sd", thresholds, "high") %>%
     mutate(
@@ -1107,7 +1107,7 @@ late_drops <- regstats %>% select(
   drop_rate_mean = late_drop_rate_mean,
   rate_hist_terms = late_drop_rate_hist_n
 )
-# Late drops above the SD band, as early drops are screened (ISSUES I155).
+# Late drops above the SD band, as early drops are screened.
 late_drops <- late_drops %>%
   screen_against_history("drop_late", "dr_late_mean", "pop_sd", thresholds, "high") %>%
   mutate(
@@ -1166,7 +1166,7 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   # The same waiting students by course: `waits` is at the Waitlists grain,
   # one row per title, so a topics course with two titles has two rows and a
   # student waiting for both is in each. The watch reads one row per course
-  # (features/registration-watch.R), each student once (ISSUES I71).
+  # (features/registration-watch.R), each student once.
   wait_course_cols <- setdiff(wait_group_cols, "course_title")
   flagged[["waits_by_course"]] <- get_true_waitlisted_rows(wait_scoped_students) %>%
     summarize_waitlist_demand(wait_course_cols, count_name = "waiting") %>%
@@ -1193,7 +1193,7 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   # every term, so each target term has its own prior fill history. A course
   # that is only another class's partner code that term (`sections` 0) is not
   # screened: its own limit is often reached while the class has room under
-  # another code, and this table cannot yet say so (ISSUES I139). A
+  # another code, and this table cannot yet say so (ISSUES D11). A
   # course-term whose capacity is not known on every section (`seats_known`)
   # has no capacity: unknown, never the headcount standing in for the seats.
   # The class-list side is joined back so an offering nobody registered under
@@ -1452,7 +1452,7 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   # pulled before a part of term has begun, or before its census date, counts
   # the students registered so far, set against earlier terms' counts at census. Every row a screen
   # raised carries it as `at_census`, so the page names each count for what
-  # it is (ISSUES I121).
+  # it is.
   flagged[["count_point"]] <- regstats_count_point(
     without_excluded(students[c("term", "subject_course", "as_of_date")]), courses, flagged)
   flagged <- attach_regstats_count_point(flagged)

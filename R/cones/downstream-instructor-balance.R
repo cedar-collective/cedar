@@ -20,7 +20,7 @@
 #
 # Until 2026-11 this file was cones/course-instructor-effect.R and also built
 # the outcome table by instructor; that table is get_downstream_outcomes()'s
-# now, on the shared cohort (ISSUES I56).
+# now, on the shared cohort.
 #
 # Depends on: build_downstream_cohort() (branches/downstream-cohort.R)
 #             build_comparison() (branches/comparison.R)

@@ -50,7 +50,7 @@ test_that("Other keeps the reserved neutral and is not a palette colour", {
   expect_equal(unname(lo[["Other"]]), unname(CEDAR_SEMANTIC_COLORS["other"]))
 })
 
-test_that("credit_hours_by_major takes its home major codes from the caller (M12)", {
+test_that("credit_hours_by_major takes its home major codes from the caller", {
   # No major_codes: an error, never a lookup of major_to_dept or dept_code as a major code.
   expect_error(
     credit_hours_by_major(test_students, test_sections, "HIST",

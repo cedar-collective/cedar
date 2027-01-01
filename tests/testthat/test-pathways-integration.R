@@ -331,7 +331,7 @@ test_that("detect_major_changes: no changes for pure single-program populations"
   expect_equal(nrow(result), 0L)
 })
 
-# ISSUES.md I38, fixture EC-38: the pre-major FFDA is named "FDMA", its major
+# Fixture EC-38: the pre-major FFDA is named "FDMA", its major
 # FDMA "Film and Digital Arts"; only leads_to ties them. The map is passed so
 # the test reads the same pair under any institution's programs.csv.
 test_that("a pre-major is matched to its major by leads_to, not by sharing its name", {
@@ -351,7 +351,7 @@ test_that("a pre-major is matched to its major by leads_to, not by sharing its n
   expect_equal(film(c(FFDA = "IFDM"))$student_id, "STU-FDMA-PRE-001")
 })
 
-# ISSUES.md I53, the same fixture: declaring the major a pre-major leads to is
+# The same fixture: declaring the major a pre-major leads to is
 # not a change of major, though the two rows carry different names.
 test_that("declaring the major a pre-major leads to is not a major change", {
   rows <- test_programs[test_programs$student_id == "STU-FDMA-PRE-001", ]

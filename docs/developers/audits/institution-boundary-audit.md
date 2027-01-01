@@ -11,7 +11,7 @@ nav_order: 3
 > findings became rules in `AGENTS.md`, entries in `ISSUES.md` or the mapping
 > files; where this page and those disagree, they are current and this is not.
 
-Audited 2026-09-09, after ISSUES.md I7 showed a mapping defect hiding 85% of a
+Audited 2026-09-09, after a mapping defect was found hiding 85% of a
 program's students. The question this answers: **is UNM-specific configuration
 cleanly separable from CEDAR as a platform?**
 
@@ -90,7 +90,7 @@ about auditing from counts rather than mechanism. They serve different consumers
 `pre_major_exempt_codes` is load-bearing: without it, 4,664 declared Film and
 Digital Arts majors would be flagged pre-majors. What remains is narrower and
 real — `real_F_progs` lists four codes the transform treats as pre-majors in
-every row, one of which (`FCS`) has a demonstrated consequence. ISSUES.md I9.
+every row, one of which (`FCS`) has a demonstrated consequence.
 
 ### 2. The flag recorded its answer and destroyed its evidence
 

@@ -120,7 +120,7 @@ it is coded: concentrations counting with the student's primary major,
 pre-majors read off a "Pre-" name, Banner's college for an undecided code,
 course level from the course number, cross-listed courses counting once under
 their home section, the excluded-courses list, students with no program
-record (ISSUES.md I20), the two vocabularies for a home campus, and the
+record (ISSUES D5), the two vocabularies for a home campus, and the
 hand-kept HR and program-name lists. With the decisions and the tables below,
 they account for every department, college and campus a count is assigned to.
 

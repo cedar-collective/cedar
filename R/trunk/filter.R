@@ -71,7 +71,7 @@ filter_by_col <- function(data, col, val) {
 
   # Don't split on comma for values that contain one: instructor names, and
   # classifications ("Sophomore, 2nd Yr"), which a split turned into two values
-  # that match nothing (ISSUES.md I51).
+  # that match nothing.
   split_on_comma <- !(col %in% c("instructor_name", "student_classification"))
   filter_values <- convert_param_to_list(val, split_on_comma = split_on_comma)
   cedar_debug("[filter.R]   Filter values after convert: ", paste(filter_values, collapse=", "))
@@ -163,7 +163,7 @@ filter_by_term <- function(data, term, term_col_name) {
     else if (any(unlist(term) %in% names(TERM_TYPE_CODE_ENDS))) {
       # Term types, alone or beside term codes: every term of a type named,
       # and each term named. Two types, or a type with a term, used to reach
-      # the code match below, which read a type as no term at all (ISSUES I129).
+      # the code match below, which read a type as no term at all.
       picked <- as.character(unlist(term))
       types <- intersect(picked, names(TERM_TYPE_CODE_ENDS))
       codes <- setdiff(picked, types)
@@ -324,7 +324,7 @@ opt_col_map_classlist <- list(
 # the list names under any code it carries there, so the list's CCS 699 removes
 # the CCST 699 rows that course is keyed on, and an aggregate counted by course
 # can be filtered by the same ids. Read off the table given, so a keyed table
-# drops at least every row the by-code rule would (ISSUES M39).
+# drops at least every row the by-code rule would (ISSUES U7).
 normalize_course_code <- function(x) stringr::str_squish(toupper(x))
 
 # Which of `x` normalize into `codes`; normalizes each distinct value once.
@@ -596,7 +596,7 @@ keep_home_sections <- function(sections) {
 #' the home course in the same group. The class is one offering, counted
 #' under its home listing; each partner listing has an enrollment limit and
 #' students of its own, so its seats are its own and a class's seats are its
-#' listings' added together (ISSUES I138).
+#' listings' added together.
 #'
 #' @param sections Section rows; must include \code{crosslist_group} and
 #'   \code{crosslist_role}.

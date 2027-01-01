@@ -1,4 +1,4 @@
-# a course counted before its census date says so on the chart (I121)
+# a course counted before its census date says so on the chart
 
     Code
       cat(pd$points$hover[pd$points$label_text == "HIST 1110"], "\n")

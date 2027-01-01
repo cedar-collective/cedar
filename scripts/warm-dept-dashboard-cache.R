@@ -77,7 +77,7 @@ load_table <- function(name) {
 
 # Every table create_dept_dashboard_data() reads, loaded as global.R loads
 # it. The measure tables come after the edges, through load_measure_tables(),
-# as the app reads them (ISSUES I69: a script that loaded fewer tables than
+# as the app reads them (a script that loaded fewer tables than
 # the dashboard reads failed every department nightly).
 data_objects <- list(
   cedar_sections = load_table("cedar_sections"),

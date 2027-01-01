@@ -83,7 +83,7 @@ it is always a mapping failure. The result is indistinguishable from a correct
 answer, and `cedar_mapping_issues` never sees it because the row *is* mapped.
 
 That is how Radiologic Sciences reported 35 students at department level when it
-had 229 (ISSUES.md I7). The screen flags **22 codes** on current data.
+had 229. The screen flags **22 codes** on current data.
 
 ### `detect_identity_fallback_departments(programs, known_departments)`
 

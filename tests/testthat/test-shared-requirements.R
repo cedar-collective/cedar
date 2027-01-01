@@ -128,7 +128,7 @@ test_that("planned coverage consumes each course once and never resolves an open
   expect_error(degree_shared_coverage(base, test_degree_roadmaps, reference), "different editions")
 })
 
-test_that("a lecture and its own lab drawn as two tiles meet a science area together, as a bundle does (I97)", {
+test_that("a lecture and its own lab drawn as two tiles meet a science area together, as a bundle does", {
   reference <- planning_reference
   # Change: Biology draws General Chemistry I as two tiles, the lecture and its
   # lab, as a compiled board does.
@@ -156,7 +156,7 @@ test_that("a lecture and its own lab drawn as two tiles meet a science area toge
   expect_equal(view$shared$areas$remaining[view$shared$areas$area == "C"], 4)
 })
 
-test_that("a program that asks for more of an area gets those Gen Ed cards, which also fill the flexible choices (I97)", {
+test_that("a program that asks for more of an area gets those Gen Ed cards, which also fill the flexible choices", {
   reference <- planning_reference
   # Change: Biology's page asks for 6 math credits and 8 of science, where the
   # University asks for 3 and 4.
@@ -213,7 +213,7 @@ test_that("placement does not award preparation coverage and absent profiles sta
     all(grepl("upper level may count", whole$title[whole$phase == "advanced"], fixed = TRUE)))
 })
 
-test_that("elective cards the college's upper-level minimum needs say upper level, latest first (I123)", {
+test_that("elective cards the college's upper-level minimum needs say upper level, latest first", {
   # The designed reference with a college upper-level minimum added.
   with_upper_reference <- function(minimum) {
     reference <- planning_reference
@@ -285,7 +285,7 @@ test_that("active annual profiles preserve semester budgets and show source-link
       "two cards in one semester and row" =
         anyDuplicated(c(paste(view$nodes$semester, view$nodes$row),
           paste(view$allowances$semester, view$allowances$row))) == 0L,
-      "an elective card left any level while the college's upper-level minimum is short (I123)" =
+      "an elective card left any level while the college's upper-level minimum is short" =
         is.null(view$shared$upper) ||
         sum(view$allowances$credits[view$allowances$upper_level]) >= view$shared$upper$remaining ||
         all(view$allowances$upper_level[view$allowances$purpose == "elective" & view$allowances$phase == "advanced" &

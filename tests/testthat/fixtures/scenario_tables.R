@@ -1028,7 +1028,7 @@ ss_attempts_unclassified <- bind_rows(
 # get_course_cohort_effect(), get_course_similar_students(),
 # build_course_cohort_context() and the Downstream glance scope a population
 # by classification. Most rows of RP01, MC02 and RW01 are a student's first
-# term on record, which has no classification at its start (ISSUES I92), so
+# term on record, which has no classification at its start (ISSUES D4), so
 # these tables take each term's as its class list printed it, as a
 # continuing student's would read: the cones' counting is tested over them,
 # and the rule that reads a start from the term before in ST02
@@ -2075,7 +2075,7 @@ ep_students <- tibble(
 
 # The S00x students' student-term rows as typed: 15 credits attempted and
 # completed each term, and where each student stood when the term began
-# (ISSUES I92): a first term has no classification and is marked first-time
+# (ISSUES D4): a first term has no classification and is marked first-time
 # (S001-S004) or a transfer (S005), as pathway_programs records the arrival.
 # The classification axis reads it from here, never from the course row.
 pathway_term_rows <- tibble(
@@ -2445,16 +2445,15 @@ watch_regstats <- get_reg_stats(
 
 # EC-11c's two parts of term as Regstats places its counts: the full term's
 # census (2021-02-05) is before the 2022-01-15 pull, the second half's
-# (2022-03-22) after it, so its count is the students registered so far
-# (ISSUES I121). The course-term rows stand for the rows a run reports.
+# (2022-03-22) after it, so its count is the students registered so far.
+# The course-term rows stand for the rows a run reports.
 pending_session_course_terms <- course_terms_for(test_students_pending_session,
                                                  test_sections_pending_session)
 pending_session_count_point <- regstats_count_point(
   test_students_pending_session, test_sections_pending_session,
   list(course_context = pending_session_course_terms))
 
-# A crosslisted class whose two listings both join the class list (ISSUES
-# I138): the regstats fixture's Fall 2020 SOCI 103 (EC11-20) and SOCI 104
+# A crosslisted class whose two listings both join the class list: the regstats fixture's Fall 2020 SOCI 103 (EC11-20) and SOCI 104
 # (EC11-21) at ABQ as one class, SOCI 103 its home listing and SOCI 104 its
 # partner. Each listing keeps what the fixture gives it: 60 students, 40 open
 # seats (a limit of 100) and 58 students on the first day. The class has 200
@@ -2471,8 +2470,8 @@ partner_listing_sections <- test_sections_regstats %>%
   dplyr::select(-.one_class)
 partner_listing_course_terms <- course_terms_for(test_students_regstats, partner_listing_sections)
 
-# A course with a class of its own and a partner listing of another class
-# (ISSUES I138): Fall 2020 at ABQ, EC11-21 listed as SOCI 103 instead of SOCI
+# A course with a class of its own and a partner listing of another class:
+# Fall 2020 at ABQ, EC11-21 listed as SOCI 103 instead of SOCI
 # 104, the partner listing of the class whose home is SOCI 102 (EC11-18), and
 # its 60 students registered as SOCI 103. SOCI 103 then has its own class
 # (EC11-20: 60 students, a limit of 100, 58 on the first day) and the partner
@@ -2495,7 +2494,7 @@ own_and_partner_students <- test_students_regstats %>%
                               ~ dplyr::if_else(crn == "EC11-21", "SOCI 103", .x)))
 own_and_partner_course_terms <- course_terms_for(own_and_partner_students, own_and_partner_sections)
 
-# A topics course on the waitlist under two titles (ISSUES I71). Three of
+# A topics course on the waitlist under two titles. Three of
 # SOCI 104's registered students become waitlisted: the first for both
 # titles, the second for the first title, the third for the second. Four
 # waitlist rows, two titles, three students.
@@ -2633,7 +2632,7 @@ seatfinder_no_seats_sections <- local({
   )
 })
 
-# Open Seats beside a crosslisted class (ISSUES I132), over the table above. In
+# Open Seats beside a crosslisted class, over the table above. In
 # Spring 2025 HIST 1110 is one class listed three ways (group "SFX"), each
 # listing with its own limit and its own open seats:
 #   HIST 1110  25 of 30, 5 open   lower division, the home listing
@@ -2981,8 +2980,8 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #   HR-25        not enrolled                         not counted
 #   HR-26 to HR-30  withdrew from every course        (read apart, below)
 #
-# A spring student awarded a degree in the summer is left out as "finished"
-# (ISSUES I142); the test that reads one makes HR-08 such a student in its body.
+# A spring student awarded a degree in the summer is left out as "finished";
+# the test that reads one makes HR-08 such a student in its body.
 #
 # Counted 16 (not withdrawn): blocking 6 (5 back), undecided 2 (2), step 1
 # (1), not_blocking 1 (0), none 6 (5).
@@ -3851,7 +3850,7 @@ mt01 <- local({
                data_edges = list(last_enrolled_complete = 202210L, last_degree = 202210L)))
 })
 
-# ST_L (test-student-terms.R, ISSUES I151): one student in Spring 2020 whose
+# ST_L (test-student-terms.R): one student in Spring 2020 whose
 # late withdrawals span two campuses. ENGL 1110 withdrawn late on ABQ and on
 # EA is one course withdrawn (3 credits, once); MATH 1215 withdrawn late on EA
 # but still registered on ABQ is a registered course, never a withdrawal.
@@ -3996,8 +3995,7 @@ cc01 <- local({
 #   A33..A40 finished the term in 9 credits or fewer (under the full-time
 #     load); A38 withdrew from every course (no credit left registered).
 #     A35..A40 each withdrew from one 3-credit course, so their attempted
-#     credits are 3 more than they finished with (withdrawn_unm_credits 3,
-#     ISSUES I151): A35..A37 attempted 12 and are still under the load.
+#     credits are 3 more than they finished with (withdrawn_unm_credits 3): A35..A37 attempted 12 and are still under the load.
 #   A36..A40 completed no credit: a non-passing grade in everything, or (A38)
 #     everything withdrawn from.
 #   A29..A32, A39, A40 entered with a 1.5 GPA. A01 did too, but their record
@@ -4200,7 +4198,7 @@ rt05 <- local({
   late <- tag == "F1" & i > 194L
   student_terms <- rt01$student_terms %>%
     # A late withdrawal is a 3-credit course withdrawn from: attempted 12,
-    # finished with 9 (ISSUES I151).
+    # finished with 9.
     dplyr::mutate(withdrawn_unm_credits = ifelse(late, 3, withdrawn_unm_credits),
                   attempted_unm_credits = ifelse(light, 9, attempted_unm_credits) + withdrawn_unm_credits,
                   completed_unm_credits = ifelse(dfw, 6, ifelse(light, 9, completed_unm_credits)),

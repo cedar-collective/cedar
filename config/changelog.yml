@@ -975,7 +975,7 @@ changelog:
       - "Replaced runtime department inference with explicit mapping files (ADR-002). subjects.csv decides a course's unit by subject, section college and level; programs.csv decides a program's unit; colleges come from the files too. A decision is an edit to a file through a pull request, taking effect at the next start, and the self-named fallback cannot return."
       - "Added Admin > Mappings: every unmapped value, every suggestion with its evidence, and the counting rules that produce each department's scope bar, so a chair can trace a count back to the rows behind it."
       - "Moved every remaining institutional constant to CSV files under institution/<id>/, validated at start-up, and made the demo its own institution with no UNM data in it."
-      - "Fixed the department headcount to be the department's own programs (I15), classified concentrations correctly (I21), and made the deploy restart the app after a mapping rebuild (I22) and publish the morning projections through a container with a writable mount (I19)."
+      - "Fixed the department headcount to be the department's own programs, classified concentrations correctly, and made the deploy restart the app after a mapping rebuild and publish the morning projections through a container with a writable mount."
 
   - version: "v1.2.0"
     date: "2026-09-07"

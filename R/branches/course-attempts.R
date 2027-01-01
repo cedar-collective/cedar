@@ -352,7 +352,7 @@ get_course_outcome_rates <- function(attempts, opt = list(),
   scoped <- prepare_course_attempts(attempts, opt)
   flagged <- attempt_outcome_flags(scoped, passing_values = opt$passing_grades %||% GRADES_PASS)
   # The pages that read this display the rates as they come, so the rounding
-  # stays here until each display rounds for itself (ISSUES M54).
+  # stays here until each display rounds for itself (ISSUES U9).
   summarize_attempt_outcomes(flagged, group_cols = group_cols, min_n = min_n) %>%
     dplyr::mutate(dplyr::across(dplyr::any_of(c("dfw_pct", "w_pct", "df_pct", "below_c_pct", "dfw_strict_pct")),
                                 ~ round(.x, 2)))
@@ -361,7 +361,7 @@ get_course_outcome_rates <- function(attempts, opt = list(),
 
 # The student groups the Course Report's DFW tables split by. Each is read off
 # cedar_student_terms, never the class list (ADR-001 step 5): the
-# classification is the student-term's (I47), and a major is the primary
+# classification is the student-term's, and a major is the primary
 # major, named by programs.csv (name_program_codes()), so a pre-major reads
 # "Psychology (pre-major)" here as on every other major table.
 DFW_DEMOGRAPHIC_GROUPS <- c("student_classification", "major_code")

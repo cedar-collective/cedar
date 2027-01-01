@@ -13,7 +13,7 @@
       When a course has changed its number, we count its terms under the old number too. 2 listed courses have an earlier number, shown in the Course column.
       When a course has changed its number, we count its terms under the old number too. No course listed here has changed its number.
 
-# the page names a count by where it sat against census (I121)
+# the page names a count by where it sat against census
 
     Code
       str(regstats_count_wording(watch_regstats$course_context$at_census))

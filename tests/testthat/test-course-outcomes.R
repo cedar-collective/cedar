@@ -190,7 +190,7 @@ test_that("persistence excludes anchors beyond the graded longitudinal edge", {
 
 
 # =============================================================================
-# RP01 — "returned next term" means registered or graduated (ISSUES.md I17)
+# RP01 — "returned next term" means registered or graduated
 # =============================================================================
 
 test_that("persistence counts graduates as returned and a next-term early drop as not", {

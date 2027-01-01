@@ -163,7 +163,7 @@ course_similar_groups_job <- function(tables, crs, defaults, scope = list()) {
 #'   Downstream is not open); the comparison runs on "non_takers" and "glance".
 #' @param page_overlay The id of the page's loading overlay, or NULL. At a
 #'   Glance runs this view while its subtab, and the overlay on it, is hidden:
-#'   the wait is then shown on the page's overlay (ISSUES I82).
+#'   the wait is then shown on the page's overlay.
 courseCohortServer <- function(id, student_terms, attempts, programs, dims, edges,
                                course, campus, applicants = NULL,
                                instructor_access = reactiveVal(FALSE), instructor_password = "",

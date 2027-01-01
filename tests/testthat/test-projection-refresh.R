@@ -79,7 +79,7 @@ test_that("automatic runs share the manual lock, retry failures, and honor reque
   expect_equal(calls, 1L)
   dir.create(paste0(path, ".lock"))
   # A build that only records the call: were the lock not to hold, this test
-  # fails here and does not start a real build (ISSUES M74).
+  # fails here and does not start a real build.
   expect_error(env$run_projection_auto_refresh(config, path, build = function(args) calls <<- calls + 1L),
                "already running")
   expect_equal(calls, 1L)
@@ -291,7 +291,7 @@ test_that("an active build lock rejects a second request", {
   expect_true(file.exists(path))
 })
 
-# I6: a build that is killed never runs its on.exit(), and its lock blocked
+# A build that is killed never runs its on.exit(), and its lock blocked
 # every later refresh until removed by hand.
 test_that("the lock of a killed build is taken over; a live build keeps its lock", {
   env <- new.env(parent = globalenv())
@@ -319,7 +319,7 @@ test_that("the lock of a killed build is taken over; a live build keeps its lock
   on.exit(tools::pskill(holder_pid, tools::SIGKILL), add = TRUE)
 
   # Alive, so its heartbeat keeps the lock, however long ago it was taken. No
-  # race against the clock (ISSUES M74: a one-second beat held to a
+  # race against the clock (a one-second beat held to a
   # three-second limit failed on a busy machine): the heartbeat is set back an
   # hour, and the holder's next beat brings it forward.
   beat <- file.path(lock, "heartbeat")
@@ -385,7 +385,7 @@ test_that("only one run takes over a dead lock, and a lock taken over is not rel
   expect_false(dir.exists(lock))
 })
 
-# I19: an unwritable projections directory read as a stale lock every morning,
+# An unwritable projections directory read as a stale lock every morning,
 # sending the reader to look for a lock that did not exist. A lock path whose
 # parent is missing fails to create the same way, and holds even as root.
 test_that("a lock that cannot be created is not reported as a stale lock", {

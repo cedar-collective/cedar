@@ -13,7 +13,7 @@ cedar_use_qs <- TRUE
 # Worth getting right, because the failure is silent. If cedar_data_dir points
 # somewhere that does not exist, transform-to-cedar.R skips its "copy to local
 # data dir" step, reports success, and the app quietly keeps reading whatever
-# stale tables are already in place. See ISSUES.md I3.
+# stale tables are already in place.
 cedar_base_dir <- sub("/+$", "", "FULL PATH TO YOUR CEDAR DIRECTORY") # e.g. /home/you/cedar
 cedar_output_dir <- file.path(cedar_base_dir, "output/")
 cedar_data_dir <- file.path(cedar_base_dir, "data/")

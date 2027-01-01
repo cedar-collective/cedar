@@ -69,13 +69,13 @@ per-term claims. `gender` is constant per student.
 |---|---|---|---|---|
 | `cedar_students` | 1,855,577 | 465,836 | 468 MB | 347 MB without the student columns; ~190 MB without the section columns too (the first draft's estimate; most section columns are grouping keys and stay, see step 5's decisions) |
 | `cedar_programs` | 622,988 | 426,222 | 181 MB | — |
-| `cedar_sections` | 253,707 | — | 100 MB | already at its grain (`job_cat` was 100% NA; dropped 2026-11-07, I52) |
+| `cedar_sections` | 253,707 | — | 100 MB | already at its grain (`job_cat` was 100% NA; dropped 2026-11-07) |
 
 A student-term table carrying the eight student columns is 53 MB.
 
 #### 2. The copies disagree, and nothing compares them
 
-- **Course codes (I45).** The class list carries a renamed subject's new code
+- **Course codes.** The class list carries a renamed subject's new code
   back onto old terms; the DESR keeps the code the section was scheduled under.
   23,451 class-list rows (1.26%) name a different `subject_course` than their
   own section: SOC→SOCI and PSY→PSYC in 2019–2021, CCS→CCST in Fall 2025.
@@ -86,7 +86,7 @@ A student-term table carrying the eight student columns is 53 MB.
   32-character hash and the DESR's a 9-digit ID. Zero values match. Nothing
   joins on it yet; the first join will return nothing, silently. *(The
   transform's HR merge onto the DESR was that join: it matched nothing and
-  left `job_cat` NA on every section. Fixed 2026-11-07, ISSUES I52: the
+  left `job_cat` NA on every section. Fixed 2026-11-07: the
   transform hashes every instructor ID alike, and sections carry no faculty
   attribute.)*
 - **Classification.** 111 student-terms carry two classifications on the class
@@ -102,7 +102,7 @@ A student-term table carrying the eight student columns is 53 MB.
 
 The transform built `cedar_student_term_credits` (enrolled = registered) and
 `cedar_next_term` (enrolled = registered or late-dropped) fifty lines apart (both retired 2026-11-04);
-Retention and Roadblocks then disagree by 284 students on who returned (I44).
+Retention and Roadblocks then disagree by 284 students on who returned.
 Five other files decide for themselves what an enrolled student-term is.
 
 The cost is runtime as well as consistency. On the production class list:
@@ -127,7 +127,7 @@ and `programs.csv` onto every program and degree row (`dept_code`,
 carried a provenance stamp so a deploy gate
 (`scripts/rebuild-programs-if-mappings-changed.R`) could tell which was stale;
 and the same unit fact lived in four places, each able to drift, which is how
-I9 misclassified 23,272 rows. The gate and the stamps were machinery for a
+23,272 rows were misclassified. The gate and the stamps were machinery for a
 problem the storage shape created.
 
 ---
@@ -172,7 +172,7 @@ after the fact. It drops the student-term and section descriptions.
 | table | grain | source | what moves here |
 |---|---|---|---|
 | `cedar_terms` | term | derived from the data once per load | season, academic year, next/previous regular term, start and census dates, and the four right edges as flags (`is_settled`, `is_graded`, `is_latest_enrolled`, `has_degrees`) |
-| `cedar_courses` | course id | the sections, the class lists and `course_code_history.csv` | a **stable id** per course: the last code of its confirmed succession chain, so a renamed or renumbered course keeps one history (I37, I45); the codes it has carried are `cedar_course_codes`. Built 2026-11-06 (step 4, PR 1); written out [below](#step-4-the-course-dimension-and-what-follows-it) |
+| `cedar_courses` | course id | the sections, the class lists and `course_code_history.csv` | a **stable id** per course: the last code of its confirmed succession chain, so a renamed or renumbered course keeps one history; the codes it has carried are `cedar_course_codes`. Built 2026-11-06 (step 4, PR 1); written out [below](#step-4-the-course-dimension-and-what-follows-it) |
 | `cedar_subjects` | subject × college × level | `subjects.csv` | subject → unit → college, read as a table instead of stamped |
 | `cedar_program_catalog` | program code × college | `programs.csv` | program → unit, `is_pre_major`, `leads_to` |
 | `cedar_units`, `cedar_colleges`, `cedar_campuses` | code | `units.csv`, `colleges.csv`, `campuses.csv` | names, home college, aliases |
@@ -247,9 +247,9 @@ record keeps the decisions.
 | Step | What | Status |
 |---|---|---|
 | 1 | `cedar_terms`: the right edges become a join | done |
-| 2 | `cedar_student_terms`: one definition of an enrolled term and of return (closes I44) | done 2026-11-04 |
+| 2 | `cedar_student_terms`: one definition of an enrolled term and of return | done 2026-11-04 |
 | 3 | Dimensions from the mapping files, units attached at load | done 2026-11-06 |
-| 4 | `cedar_courses` and course ids at load (I37, I45); `cedar_course_terms`; `cedar_attempts` | courses and keying done 2026-11-07; `cedar_course_terms` done 2026-11-07; `cedar_attempts` done 2026-11-07 (`cedar_grades` retired); `cedar_course_flows` done 2026-11-07 |
+| 4 | `cedar_courses` and course ids at load; `cedar_course_terms`; `cedar_attempts` | courses and keying done 2026-11-07; `cedar_course_terms` done 2026-11-07; `cedar_attempts` done 2026-11-07 (`cedar_grades` retired); `cedar_course_flows` done 2026-11-07 |
 | 5 | Thin `cedar_students` and `cedar_programs` to keys and registration facts; rename to fact names | student-term columns off the loaded class list done 2026-11-07 (`thin_class_list()`), and off the saved file (`cedar_class_list_descriptions`); the section columns and `cedar_programs` stay (decisions below); renamed `cedar_registrations` 2026-11-07, its file `cedar_registrations.qs` 2026-11-09 (done) |
 | 6 | The measure tables become transform outputs: the app loads and verifies, never builds (decisions below) | done 2026-11-08 (`transform_measures()`, `cedar_load_measure_table()`, the gate's `build_measures_if_stale()`) |
 | 7 | Re-point the cones onto the measure tables, deleting each re-derivation; then rename the class-list file | done 2026-11-09 in five groups (below); 17 of 26 cones take `cedar_registrations` (from 18), six of them with no measure table because they read registration events themselves, and the cones hold 8,844 lines (from 8,908) |
@@ -414,7 +414,7 @@ Report's lifecycle counts a crosslist family's students once across its
 listings; `get_high_fall_sophs()`, which nothing calls, takes the table and
 waits for a caller.
 
-**Build 6 (2026-12-12, ISSUES I138) corrects build 4's reason.** Build 4
+**Build 6 (2026-12-12) corrects build 4's reason.** Build 4
 counted a crosslisted class's seats once on the ground that its listings
 share them. They do not: each listing has an enrollment limit and students
 of its own, and a class's seats are its listings' added together. The table
@@ -424,7 +424,7 @@ which the seats, the headcount, the matched sections and the first day are
 now counted. On the real data the table returns to 67,983 rows, seats added
 up equal the schedule's own total, and a row with no partner listing is
 unchanged. A per-course reader tests `listed_sections`; what still reads a
-class by its home listing alone is ISSUES I139.
+class by its home listing alone is ISSUES D11.
 
 Group 4, the flow and sequence readers, followed the same day. The class
 list is itself the registration measure (one row per student, course, campus
@@ -491,7 +491,7 @@ registration table itself.
   reading a full file did not (R keeps the pages it frees). Every loader
   still calls `thin_class_list()`, so a class list saved before 2026-11-07
   loads in the same shape, its descriptions derived from it with a log line
-  (`resolve_class_list_descriptions()`; I48).
+  (`resolve_class_list_descriptions()`).
 - **Readers attach, never re-derive:** `attach_student_descriptions()` reads
   named columns off `cedar_student_terms` and refuses a class-list row the
   table lacks. `filter_class_list()` keeps a `classification` key, which
@@ -499,12 +499,12 @@ registration table itself.
   student-college keys are gone (nothing set them).
 - **The projections read the table too** (model 0.29.0): the classification
   and primary major of each student-term, instead of the most common value on
-  its class-list rows (I47).
+  its class-list rows.
 - **Name:** `cedar_registrations`, renamed last as one mechanical PR
   (2026-11-07), which answers open question 1. The table, every
   `data_objects` key, the fixture names and the docs carry the new name; the
   saved file kept the transform's name, `cedar_students.qs`, because
-  production could not write a new file until its refresh ran again (I43).
+  production could not write a new file until its refresh ran again.
   `CEDAR_TABLE_FILES` (`R/trunk/data.R`) maps the table to its file and every
   loader reads through `cedar_table_file()`, so renaming the file was one line
   there and one in the transform's save: done 2026-11-09, closing step 5,
@@ -525,7 +525,7 @@ registration table itself.
   audit). What could move is `course_title` and `instructor_name` (29 MB,
   about eight readers, the 149 rows with no section left untitled) and
   `instructor_id`, which must wait until production's sections carry the
-  hashed ID (I52) or instructor DFW would group by employee IDs that join no
+  hashed ID or instructor DFW would group by employee IDs that join no
   faculty row. Not worth the churn now; revisit with the rename if memory
   is short again. `total_credits` (no reader) left the class list with this
   decision. So the saved class list holds about 326 MB in memory on the
@@ -556,7 +556,7 @@ Decided 2026-11-05; revised 2026-11-06 after review.
   almost all as a filter or a grouping. The join would have become a
   mandatory step in each and in every future cone, and moved no number. The
   concern behind it, that a column's name did not say which rule produced it
-  (how I7 and I9 stayed invisible), is answered by the naming rule.
+  (how the phantom departments and the disagreeing pre-major lists stayed invisible), is answered by the naming rule.
 - **The naming rule.** The default columns always mean the default
   hierarchy: the subject's unit on a section or class-list row, the
   program's unit on a declaration or degree. Any other hierarchy is attached
@@ -569,7 +569,7 @@ Decided 2026-11-05; revised 2026-11-06 after review.
   wrapping the two rules in `R/lists/institution_files.R`. A row the files do
   not cover gets `NA` and a `unit_basis`, never a unit named after itself.
   `test-architecture.R` forbids resolving a unit anywhere else, which is what
-  prevents I9.
+  keeps two readers from disagreeing.
 
 Consequences: the transform stopped stamping units, the provenance stamps
 and `CEDAR_MAPPED_TABLES` went, the deploy gate builds only
@@ -585,9 +585,9 @@ Decided 2026-11-06; the keying decision 2026-11-07.
 
 **The problem.** On the 2026-10-08 pull the data carries 7,641 course codes.
 Banner applies a subject's rename to old class lists but not old schedules
-(I45: 1,355 sections carry two codes), and the Fall 2019 common course
+(1,355 sections carry two codes), and the Fall 2019 common course
 numbering and the Fall 2026 renumberings started each affected course's
-history over (I37). Every reader grouping on `subject_course` saw the old
+history over. Every reader grouping on `subject_course` saw the old
 course die and the new one arrive from nowhere.
 
 - **One file records course successions: `institution/<id>/course_code_history.csv`**
@@ -642,12 +642,12 @@ course die and the new one arrive from nowhere.
   counts: NA after the graded edge, unknown rather than zero.
 
 Confirming the 320 proposed renumberings is a person's decision: it is what
-makes I37's courses show their earlier offerings (84 Fall 2026 courses with
+makes the renamed courses show their earlier offerings (84 Fall 2026 courses with
 no Fall history by code would find it).
 
 - **`cedar_grades` retires; Roadblocks reads `cedar_attempts`** (2026-11-07).
   Comparing the two found the class-list dedup could keep an early drop over
-  a late withdrawal (ISSUES I50): the transform now keeps the row
+  a late withdrawal: the transform now keeps the row
   `STATUS_PRECEDENCE` ranks first, a posted grade before none. On one pull
   run both ways, Roadblocks' first observations match the saved-grades path
   on every one of 1,328,766 and add the 305 it excluded as conflicting: the
@@ -707,8 +707,8 @@ CSV edit. The vocabulary splits recur the next time a report changes.
 - **Complements:** [ADR-001](#adr-001-move-cedars-tables-from-report-shaped-to-domain-shaped), whose unit dimension
   this defines; [institution-boundary-audit.md](audits/institution-boundary-audit.md),
   which found ten of twelve `R/lists/` files are institution configuration.
-- **Resolved:** ISSUES I7 (phantom departments), I9 (pre-major lists
-  disagree), I11 (concentrations mapped by name), and the ROADMAP item
+- **Resolved:** phantom departments, pre-major lists that
+  disagreed, concentrations mapped by name, and the ROADMAP item
   "Externalize department/program/subject mappings to YAML or CSV data files".
 
 ---
@@ -891,7 +891,7 @@ colleges as much as units:
   row is kept beside it as `source_college`, for audit only, and the mapping
   audit lists every row where the two disagree. That is how a rename is seen:
   UNM's College of Education appears as `ED` and "College of Education" before
-  2021 and as `EH` and "College of Educ & Human Sci" after (ISSUES I12).
+  2021 and as `EH` and "College of Educ & Human Sci" after.
 - **History is restated to today's organisation**, as it already is for units:
   a program that moved colleges reports under its current college in every
   year. `source_college` keeps the as-recorded view.
@@ -918,7 +918,7 @@ Decided with it, 2026-10-04:
 - **Banner's Translated College is the evidence and the check, not the
   reported value.** It is Banner's own translation of each student to an
   academic college: graduate students to their colleges, most pre-majors to
-  their target college, and the I12 renames already applied. The chain
+  their target college, and the program renames already applied. The chain
   program → unit → college agrees with it on 96.9% of 393,143 UNM major rows.
   The assistant proposes unit home colleges and per-program overrides from it
   (Biochemistry's courses are taught by Medicine but its majors are Arts &
@@ -928,7 +928,7 @@ Decided with it, 2026-10-04:
   same mapping.
 - **"Undergrad Certificate Program" is `AD`**, with the branch campuses' other
   programs; "University Studies" is `UC`; `ED` and "College of Education" are
-  `EH` (ISSUES I12).
+  `EH`.
 
 Why not read the college from each row, as CEDAR did: it is implicit (nobody can
 point to where "Nursing is in the College of Nursing" is stated), it inherits
@@ -999,10 +999,10 @@ The row-by-row comparisons behind each stage are in the stage PRs. What they
 decided, and still holds:
 
 - **Pre-majors.** The F code decides: F and XF codes are pre-majors, overruling
-  the old exemptions (FES, FPE, FNE, FFDA, FLAI; I9). Branch-campus "Pre-"
+  the old exemptions (FES, FPE, FNE, FFDA, FLAI). Branch-campus "Pre-"
   associate degrees and certificates students are admitted to (ASPE, PBA,
   PRSC, APHS, PHSC) are not. A concentration has no code and never takes a
-  pre-major flag (I21). A code with no row falls back to Banner's "Pre-" name,
+  pre-major flag. A code with no row falls back to Banner's "Pre-" name,
   labelled `pre_major_basis = name_prefix`.
 - **Colleges.** A student counts under their primary major's college on every
   row. A program nothing owns may name a college (Undecided → UC). The four

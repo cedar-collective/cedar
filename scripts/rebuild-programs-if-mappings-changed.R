@@ -6,7 +6,7 @@
 # The name is historical: deploy.yml and update-data.sh call it by it. Until
 # ADR-001 step 3 (2026-11-06) it also rebuilt whichever of programs, degrees,
 # sections and class lists had been built from different mapping files, each
-# carrying a provenance stamp (ISSUES.md M26). The fact tables no longer store
+# carrying a provenance stamp. The fact tables no longer store
 # a unit: the loader attaches every one at start from the mapping files
 # (R/branches/dims.R), so a mapping edit changes the next start and rebuilds
 # none of them, and that branch is gone.
@@ -14,7 +14,7 @@
 # First, a fact table (sections, class list, programs, degrees) whose saved
 # file stores another schema than the transform now writes is rebuilt from
 # its report, one stage per R process (cedar_fact_tables_staleness(),
-# CEDAR_FACT_SCHEMA_VERSIONS; ISSUES.md I48).
+# CEDAR_FACT_SCHEMA_VERSIONS).
 #
 # Then the derived tables, each built in its own R process here, before the
 # first request, because the app requires them and never builds one (ADR-001
@@ -95,8 +95,8 @@ rebuild_programs_if_mappings_changed <- function(
   # The fact tables first: the derived tables are built from them, and their
   # file times then make every derived table stale. A fact table that could
   # not be rebuilt (its report is not on this host) must not keep the derived
-  # checks from running, since the app cannot start without those tables
-  # (ISSUES.md I46); its error is raised once they are done.
+  # checks from running, since the app cannot start without those tables;
+  # its error is raised once they are done.
   fact_error <- NULL
   built_facts <- tryCatch(build_fact_tables_if_stale(data_dir, rebuild),
                           error = function(e) { fact_error <<- e; FALSE })
@@ -109,7 +109,7 @@ rebuild_programs_if_mappings_changed <- function(
 }
 
 #' The gate's decision for the fact tables: rebuild each one whose saved file
-#' stores another schema than the transform now writes (ISSUES.md I48)
+#' stores another schema than the transform now writes
 #'
 #' @param data_dir The directory holding the saved tables.
 #' @param rebuild A function taking the stages to build, run once per stale

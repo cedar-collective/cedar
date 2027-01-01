@@ -12,11 +12,11 @@
 #               student whose window runs past the settled edge is
 #               right-censored: too recent to have had the full chance, not a
 #               non-continuer. Without a fixed window an early cohort had
-#               years to reach Y and a recent one a single term (ISSUES I56).
+#               years to reach Y and a recent one a single term.
 #   Continued   any enrollment in Y (registered or late drop) inside the
 #               window, read to the settled edge. Reading it only to the grade
 #               edge counted everyone taking Y in the newest settled term as a
-#               non-continuer (ISSUES I56).
+#               non-continuer.
 #   Outcome     the first Y term in the window, as cedar_attempts classified
 #               it. A term after the grade edge is not graded yet, never a
 #               failure.

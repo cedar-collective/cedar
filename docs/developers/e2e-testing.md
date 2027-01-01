@@ -98,10 +98,10 @@ suite sees.
   (`downstream-glance.test.mjs`).
 - **After a rebuild or a restart, run a suite through `./run-tests.sh --e2e
   <suite>`, not bare `node`.** The runner's warm-up opens the home page as the
-  process's first session, as a reader's first visit does (ISSUES I75).
+  process's first session, as a reader's first visit does.
 - **Before a page that shares results merges**, restart the app, open the home
   page first, then the page. The suites open their tab directly and cannot
-  see a result that an observer on another tab read too early (ISSUES I75).
+  see a result that an observer on another tab read too early.
 - **The build-ahead says when it is done.** Its log lines are
   `[preload] 7 of 15: <key>: built (2.8s)`, and
   `[global.R] Downstream built ahead for: …` lists the courses. A session
@@ -189,8 +189,8 @@ Every browser run but one meets a process already in use: the app was started
 some time ago and a warm-up session has been through it. What a process does
 for its first readers was therefore tested by nobody until a deploy, and two
 things lived there unseen: R compiled the server function while the second
-session waited (ISSUES I81), and the test driver itself lost an input on that
-session (I85).
+session waited, and the test driver itself lost an input on that
+session.
 
 ```bash
 ./run-tests.sh --e2e --fresh     # restart the running app, then its first sessions
@@ -215,7 +215,7 @@ come up, not a slow one.
 The suite holds two things for each of the first two sessions:
 
 - **An input set the moment `connect()` returns is still set once the page is
-  idle** (I85).
+  idle**.
 - **The server begins as soon after the connection as it does for the four
   sessions after**, give or take two seconds: enough for a busy development
   machine (passing runs came within 0.7 s of the one second it used to
@@ -241,7 +241,7 @@ edited.
 
 The whole start is printed and not held. Sessions after the second differ by
 a second and a half among themselves, about one in four taking that much
-longer, which is as much as the first session still adds (ISSUES M75);
+longer, which is as much as the first session still adds (ISSUES U32);
 compiling every function at start cost 33 seconds and changed neither. Run it
 alone: a second heavy job on the machine moves every number. What it prints
 is kept, and shown beside the last run on other code
@@ -266,8 +266,7 @@ reaches zero. Only **visible** ones count.
 click made while it works for another session, or on a result the app builds
 ahead after a start, is not read until that work ends: up to 23 seconds
 measured, with the page quiet throughout. `runAndWait()` used to wait a beat
-and then for idle, and returned before the server had read the click (ISSUES
-I106). It now waits for a busy state begun after the click, then for idle.
+and then for idle, and returned before the server had read the click. It now waits for a busy state begun after the click, then for idle.
 After a `setInput()` that starts work, wait for what that work shows, never for
 idle alone.
 
@@ -289,7 +288,7 @@ session starts, and the page shows no busy state until that is done. Measured
 2026-11-25 on the session straight after the warm-up: connected at 0.5 s, busy
 at 3.7 s, the course picker's choices at 5.7 s. "Connected, then quiet for 600
 ms" passed at 3.6 s, the test set a course, and the picker's set-up then
-emptied it (ISSUES I85: four of four such sessions; none of three with the
+emptied it (four of four such sessions; none of three with the
 wait). A page that looks empty right after a restart: read
 `Shiny.shinyapp.$inputValues` for the input the test set before reading the
 page.

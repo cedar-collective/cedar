@@ -45,7 +45,7 @@
 # `opt$time_status` keeps students with one of the given time statuses in
 # their entering term (full-time, for the federal cohort).
 # An entering term is the student's first, which has no classification
-# (ISSUES I92): who arrived first-time or as a transfer is `opt$entry`, and
+# (ISSUES D4): who arrived first-time or as a transfer is `opt$entry`, and
 # `opt$classification` is refused.
 # `opt$arrival_credits` (`c(low, high)`) keeps the entering students who
 # brought at least `low` and fewer than `high` credits from elsewhere
@@ -55,7 +55,7 @@
 # (`term`, `n`, `n_class`) counts them by class. A new student's first pull
 # has none, and a student who left before the next pull never gets one, so
 # reading them as "brought none" filled the lowest band with leavers, and
-# leaving them out leaves each band its stayers (ISSUES I74). A class with
+# leaving them out leaves each band its stayers. A class with
 # more than `opt$max_unknown_share` (2%) of its students unrecorded is
 # therefore not read by band at all: its rows keep `n_entering` and every
 # rate and count is NA (attribute `arrival_withheld`, the terms).
@@ -170,7 +170,7 @@ get_entering_class_retention <- function(student_terms, degrees = NULL, opt = li
     }
     brought <- build_credit_timeline(entering, programs)
     # No record of the credit brought is not "none brought": such a student
-    # is in no band, and counted (ISSUES I74).
+    # is in no band, and counted.
     unknown_ids <- brought$student_id[!brought$transfer_credits_known]
     n_arrival_unknown <- entering %>%
       group_by(term) %>%

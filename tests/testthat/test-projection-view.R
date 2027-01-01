@@ -51,7 +51,7 @@ test_that("historical-method plot compares one term type with lifecycle actuals"
   )
 })
 
-# ISSUES.md M35. Five published forecasts of 100 for one course; each range is
+# Five published forecasts of 100 for one course; each range is
 # rebuilt from the earlier misses only (80th percentile, type 7):
 #   fold  actual  miss  earlier misses   half-width  seats   held?
 #   1     90      +10   none             --          --      not scored
@@ -421,7 +421,7 @@ test_that("the Day-1 fill column names last year's fill, who waited, and why a f
   # A course starting from an older term than the header's says which.
   expect_equal(fill$prior_fill_term, c(NA, NA, NA, "Spring 2025", NA))
   expect_true(all(is.na(projection_prior_fill(rows)$prior_fill_term)))
-  # Every recorded cause of an unknown fill is named (ISSUES.md I28).
+  # Every recorded cause of an unknown fill is named.
   causes <- projection_prior_fill(dplyr::mutate(
     rows[c(4, 4, 4, 4), ],
     adjusted_prior_first_day_basis = c("undated", "sessions_pending", "no_capacity",

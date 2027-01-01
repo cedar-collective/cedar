@@ -43,7 +43,7 @@
 #' @param degrees Data frame. The `cedar_degrees` table.
 #' @param student_terms Data frame. The `cedar_student_terms` table, read for
 #'   how each graduate arrived: its `classification_source` in their first
-#'   term here marks a first-time student or a transfer (ISSUES I92).
+#'   term here marks a first-time student or a transfer (ISSUES D4).
 #' @param opt List of options:
 #'   \describe{
 #'     \item{`dept_code`}{Character. Department code (e.g. `"HIST"`). Required.}
@@ -187,7 +187,7 @@ get_gen_ed_grad_cohort <- function(students, degrees, student_terms, opt = list(
   #
   # How they arrived is the student-term table's mark on their first term
   # here: a first-time student or a transfer, as the registrar's record says.
-  # A first term has no classification of its own (ISSUES I92), so a
+  # A first term has no classification of its own (ISSUES D4), so a
   # transfer's standing on arrival is not read. The table covers every
   # student-term with a class-list row, so a graduate whose first term it
   # lacks is an error, not "other".

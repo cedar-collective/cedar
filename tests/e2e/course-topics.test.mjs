@@ -83,7 +83,7 @@ try {
 
   // The term table is the folded "Data behind the chart" panel since
   // 2026-11-30, and a folded row is not shown, so its text reads empty: open
-  // the fold before reading it (ISSUES I111).
+  // the fold before reading it.
   await page.evaluate(() => {
     const fold = document.getElementById('cr_topics-term_table')?.closest('details');
     if (fold) fold.open = true;

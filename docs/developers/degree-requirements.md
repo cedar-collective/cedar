@@ -53,7 +53,7 @@ student records. Degree Explorer states them under the board, and the rules
 dialog lists them as **Banner program codes**. Codes a map does not describe —
 accelerated-online `X` programs, an R.N.-to-B.S.N. route — are left unclaimed
 and named in the catalog's notes. Pathways still selects by name
-([ISSUES.md M37](../../ISSUES.md)).
+([ISSUES F1](../../ISSUES.md)).
 
 ## Readable rules behind a plan
 

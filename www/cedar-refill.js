@@ -1,5 +1,5 @@
 // A picker whose list the server rewrites keeps what the reader picked
-// (cedar_refilled_input() in R/modules/ui-helpers.R; ISSUES I154).
+// (cedar_refilled_input() in R/modules/ui-helpers.R).
 //
 // Shiny's own refill (updateSelectizeInput(server = TRUE)) empties the box,
 // loads the new list, then puts back the choice the server knew when it sent

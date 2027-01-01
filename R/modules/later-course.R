@@ -1,6 +1,6 @@
 # Course Dynamics > Downstream > Next Courses ("Later Course" in code, and
 # "Where Students Go Next" before 2026-11-17; the page names the students it
-# starts from, ISSUES M52)
+# starts from)
 #
 # Of the analysed course's students, how many took a later course within a set
 # number of regular terms, when, and how did they do in it, read by the term
@@ -423,8 +423,7 @@ later_course_view <- function(r, ns, access) {
 # instructor_password the configured password ("" when none is).
 # page_overlay        the id of the page's loading overlay, or NULL. At a Glance
 #                     runs this view while its subtab, and the overlay on it,
-#                     is hidden: the wait is then shown on the page's overlay
-#                     (ISSUES I82).
+#                     is hidden: the wait is then shown on the page's overlay.
 # ── Shared results ───────────────────────────────────────────────────────────
 #
 # Downstream's results are the same for every session, so each is built once

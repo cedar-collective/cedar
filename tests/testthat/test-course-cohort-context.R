@@ -179,7 +179,7 @@ test_that("the page's defaults are read off the data: classification, college, l
                "no graded attempt")
 })
 
-test_that("the opening classification is read off the takers in the home campuses the page opens on (I60)", {
+test_that("the opening classification is read off the takers in the home campuses the page opens on", {
   # SPAN 101's two GA takers (MC_G1, MC_G2) are stated here as
   # concurrent-enrollment students; its four ABQ takers stay Freshman, the
   # commonest classification of the course's takers on every campus.

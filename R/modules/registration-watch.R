@@ -252,7 +252,7 @@ saturation_chart_ui <- function(saturation, plot_id, table_id) {
 
 # A count column named by where its counts sat against census
 # (regstats_count_wording()); when a table holds both, each count taken
-# before its census date says so beside it (ISSUES I121).
+# before its census date says so beside it.
 .registration_watch_count_coldef <- function(df, name, maxWidth = 100) {
   wording <- regstats_count_wording(df$at_census)
   reactable::colDef(

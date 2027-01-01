@@ -33,11 +33,11 @@ The production deploy workflow supports the restart pattern:
    table when it lacks a column the builder now writes or is older than its
    sources. Before the health check, because that first request is what starts
    the app: the gate runs beside no app at all, and a table the app cannot
-   start without is on disk before it reads it (ISSUES.md I46; a gate after the
+   start without is on disk before it reads it (a gate after the
    health check never ran when the app could not start). If anything was
    rebuilt, restart the container, which has loaded nothing yet: the app keeps
    the tables it loaded until it restarts (`app_idle_timeout 0`), so a rebuild
-   without a restart reached production only at the morning refresh (I22).
+   without a restart reached production only at the morning refresh.
 6. Poll the local Shiny health check.
 7. Remove the restart marker as soon as that health check passes.
 8. Rebuild the projection bundles if the projection model changed.

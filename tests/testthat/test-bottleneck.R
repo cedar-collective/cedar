@@ -1,7 +1,7 @@
 context("Bottleneck: waitlist pressure per campus and term")
 
 
-# WL02 in the designed fixture; ISSUES.md I16. Matching waitlisted against
+# WL02 in the designed fixture. Matching waitlisted against
 # registered rows without the term gave ABQ 1 here: WT_A's Spring seat erased
 # their Fall waiting, and WT_B's two terms were pooled into one.
 test_that("waitlist pressure is counted per term, on each campus", {

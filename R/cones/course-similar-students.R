@@ -142,7 +142,7 @@ COURSE_SIMILAR_MIN_N <- 30L
 #' term and for one course's instructors is three readings of one of these;
 #' a caller that wants more than one builds it once and passes it as
 #' `prepared` (rebuilding it for each was 40 of the 50 seconds an Against
-#' Non-Takers run took; ISSUES M68).
+#' Non-Takers run took).
 #'
 #' @param student_terms,attempts,applicants,programs As
 #'   `get_course_similar_students()` takes them.
@@ -200,7 +200,7 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
   }
 
   # ── The population, one row per member, with its three outcomes ───────────
-  # A first term is the group "New students" (shown_classification(), ISSUES I92).
+  # A first term is the group "New students" (shown_classification(), ISSUES D4).
   members <- with_shown_classification(student_terms) %>%
     filter(enrolled, student_classification %in% classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))

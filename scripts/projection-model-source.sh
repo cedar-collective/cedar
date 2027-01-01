@@ -8,7 +8,7 @@
 # (R/features/enrollment-projections.R). It is read here from the function's
 # own text, so that a shell with no R can ask: ./run-tests.sh --changed, and
 # the pull-request check that names the cost before the merge and not after
-# it (ISSUES M77). The deploy hashes these same files; test-ci.R holds that
+# it (ISSUES U33). The deploy hashes these same files; test-ci.R holds that
 # this reading and the function's value are one list.
 set -euo pipefail
 cd "$(dirname "$0")/.."

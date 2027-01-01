@@ -149,7 +149,7 @@ test_that("a college's students are read alone, every count and reason left out 
   expect_equal(describe_holds_leaving_scope(holds_leaving_hr01, names), describe_holds_leaving_scope(holds_leaving_hr01))
 })
 
-test_that("a spring student who finished a degree in the summer is left out, never counted as leaving (I142)", {
+test_that("a spring student who finished a degree in the summer is left out, never counted as leaving", {
   # HR-08 (no hold, did not come back) made a Spring 2025 student whose
   # degree came in Summer 2025, with a pull of Spring 2025's holds dated
   # after Fall 2025's registration opened, so Spring 2025 can be read.
@@ -177,8 +177,8 @@ test_that("a spring student who finished a degree in the summer is left out, nev
   applied <- dplyr::add_row(degrees_hr01, student_id = "HR-08", term = 202560L, graduation_status = "Pending")
   expect_false("HR-08" %in% pop(applied, utils::modifyList(hr01_edges, list(last_degree = 202510L)))$rows$student_id)
   expect_error(pop(degrees_hr01, hr01_edges[c("last_enrolled", "last_enrolled_complete", "last_graded")]),
-               "I142")
-  expect_error(pop(NULL), "I142")
+               "did not leave")
+  expect_error(pop(NULL), "did not leave")
 })
 
 test_that("the return rates of each group, apart from those who withdrew from everything", {

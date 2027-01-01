@@ -47,7 +47,7 @@ test_that("a crosslisted class is one section under its home listing, with each 
   # Spring 2020: HIST 490 has a section of its own (S10003, 20 seats) and is
   # also the partner listing of XL04 (a limit of 20), whose home is ANTH 490
   # (XL0401). XL04 is one section, ANTH 490's; its seats under HIST 490 are
-  # HIST 490's own (ISSUES I138). A real crosslist's students register under
+  # HIST 490's own. A real crosslist's students register under
   # both codes, so a partner's row can hold students and no section.
   snapshot <- build_registration_snapshot(test_students, test_sections, test_course_terms,
                                           list(terms = 202010L))

@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Deploy-time check (ISSUES I101): every committed catalog reading has its
+# Deploy-time check: every committed catalog reading has its
 # source packet in the catalog store and the catalog pages that packet cites
 # in the catalog archive. Neither is in Git: both live in the app's data
 # directory (CEDAR_DATA_DIR), under catalog-normalizations/<institution>/ and

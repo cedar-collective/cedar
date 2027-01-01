@@ -219,10 +219,9 @@ test_that("the administrator summary says the decision in one sentence and flags
   # The change is the forecast's, named as such: after "Plan ... for 2,397
   # registrations", "That is last year's level" read as though the plan were.
   expect_false(grepl("That is", sentence))
-  # A capped count understates demand; it is no floor under this year's
-  # (ISSUES.md I42).
+  # A capped count understates demand; it is no floor under this year's.
   expect_false(grepl("floor", sentence))
-  # ISSUES.md I42: the term just finished can take a capped course below last
+  # The term just finished can take a capped course below last
   # year's count, and the sentence says both. ENGL 1120, Spring 2027: 2,179
   # last Spring, Fall 2026's changes take it to 2,164, the bump adds 109. A
   # change under 1% keeps a decimal, so 2,164 against 2,179 is not "1%" off,
@@ -279,7 +278,7 @@ test_that("the administrator summary says the decision in one sentence and flags
     "Fall 2026 enrollment +91%"
   )
   # A Fall target read one step ahead compares against the Spring just
-  # finished, and the flag names it (ISSUES.md I41).
+  # finished, and the flag names it.
   expect_equal(
     projection_flags(dplyr::mutate(moved, adjusted_preceding_term = 202710L)),
     "Spring 2027 enrollment +91%"

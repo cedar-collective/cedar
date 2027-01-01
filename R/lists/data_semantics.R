@@ -163,7 +163,7 @@ CEDAR_DATA_SEMANTICS <- list(
       "so this list is a record, not an input. cedar_student_terms reads every",
       "term at its start, the end of the student's previous term from a pull",
       "after that term's grades (student_classification, classification_source),",
-      "and keeps the report's value as classification_as_pulled. ISSUES I92."
+      "and keeps the report's value as classification_as_pulled. ISSUES D4."
     ),
     evidence = paste(
       "Rows pulled after their term's grades match the registrar's 30/60/90",

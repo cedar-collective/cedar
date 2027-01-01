@@ -5,7 +5,7 @@
 # cache-warming scripts load cedar_attempts, cedar_course_terms and
 # cedar_course_flows through this one function, each checked against the
 # class list it was counted over, so a script reads exactly what the app
-# reads (a copy of these checks in a script fell behind once: ISSUES I69).
+# reads (a copy of these checks in a script fell behind once).
 #
 # Depends on: cedar_load_measure_table() (trunk/data.R), attempts_is_current()
 # (attempts.R), course_terms_is_current() (course-terms.R),

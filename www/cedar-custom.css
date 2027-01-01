@@ -1518,7 +1518,7 @@ a:hover { color: var(--link-color); }
 }
 .scope-bar--line .scope-chip { white-space: normal; }
 /* A department's data scope, folded to one line: the unit stays in view and
-   its codes open on a click (unit_codes_scope(), ISSUES M43). */
+   its codes open on a click (unit_codes_scope(), ISSUES E18). */
 details.cedar-scope-details { display: block; }
 details.cedar-scope-details > summary {
   cursor: pointer;
@@ -3279,7 +3279,7 @@ details.cedar-fold-warning a {
   overflow-wrap: anywhere;
 }
 
-/* The rest of a capped dashboard list, one click away (ISSUES M48). Neutral,
+/* The rest of a capped dashboard list, one click away. Neutral,
    not blue: blue is for how a number is counted. */
 details.cedar-more-rows > summary {
   cursor: pointer;

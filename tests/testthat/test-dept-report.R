@@ -504,7 +504,7 @@ test_that("compute_dept_course_units_tab reads the majors' teaching units and po
   expect_false(any(result$tables$own_share$in_progress))
   expect_false(result$meta$latest_in_progress)
   # Spring 2021 settled but not graded: the table rows and the latest-term
-  # label say in progress, as the charts shade it (I58).
+  # label say in progress, as the charts shade it.
   ungraded <- data_objects
   ungraded$cedar_edges <- list(last_enrolled = 202110L, last_enrolled_complete = 202110L,
                                last_graded = 202010L)

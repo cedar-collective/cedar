@@ -9,7 +9,7 @@
 #   course   a required course                       -> one tile
 #   choice   choose-N, any-of, or N credits from a list -> one tile with options
 #            (a choice with an option that names no course is a slot:
-#            k of its smallest option's credits, I98)
+#            k of its smallest option's credits)
 #   slot     a credit or course pool inside a major group with no listed
 #            courses ("12 upper-level HIST credits")  -> credits / 3 tiles, rounded,
 #            at the band of the lowest number its reading allows
@@ -172,7 +172,7 @@ compile_degree_interpretation <- function(proposal, courses) {
         # A choice of one whole program at the top of the reading (Dental
         # Hygiene's Track I or Track II): the board draws the first, in the
         # catalog's order, as the degree; the others stay in the reading's
-        # requirements and its catalog note (I114). Drawn as one choice, every
+        # requirements and its catalog note. Drawn as one choice, every
         # tile would offer every course of every track.
         if (!nzchar(node$parent_id) && k == 1 && nrow(options) > 1L && all(options$kind == "all")) {
           out$tracks[[length(out$tracks) + 1L]] <<- tibble::tibble(rule_id = node$id, drawn = options$id[1],
@@ -180,7 +180,7 @@ compile_degree_interpretation <- function(proposal, courses) {
           walk(options$id[1]); next
         }
         # A choice among strands, one of them an unlisted pool, has no course
-        # list to offer: it is elective space for k of its smallest option (I98).
+        # list to offer: it is elective space for k of its smallest option.
         if (any(vapply(seq_len(nrow(options)), function(i) names_no_course(options[i, ]), TRUE))) {
           each <- vapply(seq_len(nrow(options)), function(i) option_credits(options[i, ]), 0)
           credits <- if (anyNA(each)) NA_real_ else k * min(each)

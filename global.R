@@ -592,7 +592,7 @@ cedar_course_dynamics_campuses <- intersect(
 # Headcount's program choices with nothing picked are asked for by every
 # session as it starts, on whatever page it opened (the module's set-up fills
 # its pickers). They are built first: about a second, and the first session of
-# a process otherwise counts them itself (headcount_preload_jobs(), ISSUES M75).
+# a process otherwise counts them itself (headcount_preload_jobs(), ISSUES U32).
 # Course Dynamics > Downstream is opened for a course the reader picks, so no
 # one view can be built ahead for everyone; the courses analysed most in the
 # last month are, after the two pages above (downstream_preload_jobs(),
@@ -661,7 +661,7 @@ shiny::shinyOptions(cache = cachem::cache_mem(max_size = as.numeric(cedar_shared
 # A development machine builds no page ahead: `cedar_preload_pages <- FALSE`
 # in its config/shiny_config.R. The fifty jobs take about seven and a half
 # minutes of a ten-minute restart there, and leave the small container near
-# its memory limit (ISSUES I128); without them the app is ready once the data
+# its memory limit (ISSUES D21); without them the app is ready once the data
 # is loaded and each page builds when first opened, as any scope not built
 # ahead does. Unset is TRUE, production's setting.
 cedar_preload_pages <- get0("cedar_preload_pages", ifnotfound = TRUE)
@@ -749,7 +749,7 @@ source("server.R")
 # ── Compile the servers now ─────────────────────────────────────────────────
 # R compiles a function as it is first used. Left to that, the first person to
 # open CEDAR after a restart waits while every module's server is compiled
-# (4.5 seconds here, more on production; ISSUES I81), and the second while the
+# (4.5 seconds here, more on production), and the second while the
 # server function is (3 more). Compiled at start, that wait is part of the
 # start, which the restart's own warm-up request sits through instead. Shiny
 # reads server.R again for the first session and runs what that read returns,

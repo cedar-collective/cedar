@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy the catalog store's source packets and the catalog archive from this
-# machine's data directory to production's (ISSUES I101). Neither is in Git,
+# machine's data directory to production's. Neither is in Git,
 # and scripts/check-catalog-store.R stops a deploy whose committed readings
 # lack them, so run this after preparing a packet or capturing a catalog, and
 # before merging the reading that cites it.
@@ -14,7 +14,7 @@
 # else there, are left as they are.
 #
 # Every step goes through one ssh connection: production's firewall refuses a
-# sixth new connection within 30 seconds (ISSUES I116).
+# sixth new connection within 30 seconds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

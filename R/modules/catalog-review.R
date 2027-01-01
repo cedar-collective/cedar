@@ -38,7 +38,7 @@ catalog_review_store <- function(root) {
 # scripts/sync-catalog-store.sh copies packets and captured pages, not
 # proposals, and a map's draft or reviewed label is read from the store
 # (degree_board_review_status()). Last in the queue: half a minute in one
-# piece (ISSUES M86).
+# piece (ISSUES U34).
 catalog_normalization_staging_job <- function(root, capture_root,
     draft_dir = file.path(cedar_institution_dir(), "catalog_interpretations")) {
   list(key = catalog_normalization_staging_key(root, draft_dir),

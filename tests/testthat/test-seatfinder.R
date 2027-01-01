@@ -470,7 +470,7 @@ test_that("seatfinder lists the courses with no open seat beside the comparison 
   })
 })
 
-test_that("a section past its limit does not cancel another section's open seats (I131)", {
+test_that("a section past its limit does not cancel another section's open seats", {
   with_seatfinder_test_terms({
     result <- seatfinder(
       seatfinder_grade_attempts,
@@ -492,7 +492,7 @@ test_that("a section past its limit does not cancel another section's open seats
   })
 })
 
-test_that("a crosslisted course names the listings it shares its class with (I132)", {
+test_that("a crosslisted course names the listings it shares its class with", {
   with_seatfinder_test_terms({
     result <- seatfinder(
       seatfinder_grade_attempts,
@@ -524,7 +524,7 @@ test_that("a crosslisted course names the listings it shares its class with (I13
     expect_equal(shared_before[["PHYS 1010"]], "ASTR 3010")
     expect_true(is.na(shared_before[["HIST 1110"]]))
     # Spring 2023 has no section, so no course is in both terms: an empty
-    # Common table, not an error (I135).
+    # Common table, not an error.
     expect_equal(nrow(before$courses_common), 0)
     expect_true("enrl_diff_from_last_year" %in% names(before$courses_common))
   })

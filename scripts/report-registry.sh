@@ -18,7 +18,7 @@
 #   schedule   daily = fetched when no report is named (the scheduled refresh);
 #              named = fetched only when asked for. A report production
 #              mrgather cannot fetch must be `named`: a requested report with
-#              no file from today fails the fetch (ISSUES.md I43).
+#              no file from today fails the fetch.
 #   label      one line for the usage text
 #
 # code|signature|stage|schedule|label

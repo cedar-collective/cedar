@@ -171,7 +171,7 @@ test_that("versioned local drafts stage automatically without creating human app
   first <- stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture))
   expect_length(first, 1)
   expect_identical(stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture)), first)
-  # The page stages once for the files as they stand (I102): the key holds the
+  # The page stages once for the files as they stand: the key holds the
   # reading and the store's packet, and is the same until one of them changes.
   staged_for <- catalog_normalization_staging_key(f$root, directory)
   expect_true(path %in% staged_for[[2]])
@@ -200,7 +200,7 @@ test_that("versioned local drafts stage automatically without creating human app
   expect_error(stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture)), "matching source packet")
 })
 
-test_that("every reading short of its packet or captured pages is named at once, and nothing is staged (I101)", {
+test_that("every reading short of its packet or captured pages is named at once, and nothing is staged", {
   root <- tempfile("catalog-short-"); withr::defer(unlink(root, recursive = TRUE))
   f <- normalization_fixture(root); directory <- file.path(root, "drafts"); dir.create(directory)
   artifact <- list(schema_version = "1.0.0", version = 1L, producer = "Designed maintainer draft",
@@ -251,12 +251,12 @@ test_that("a new reading is written from the packet prepared under the current p
     transform = function(x) gsub("[0-9a-f]{64}", "<key>", x))
 })
 
-test_that("a packet is the same wherever its archive sits, and one that recorded a path is kept (I103)", {
+test_that("a packet is the same wherever its archive sits, and one that recorded a path is kept", {
   root <- tempfile("catalog-moved-"); withr::defer(unlink(root, recursive = TRUE))
   f <- normalization_fixture(root)
   prompt <- f$unit$request$instructions; schema <- f$unit$request$response_schema
   expect_identical(f$program$packet$source_directory, basename(f$capture))
-  # Change: the archive moved, as I101 moved it into CEDAR_DATA_DIR. The same
+  # Change: the archive moved, as it once did into CEDAR_DATA_DIR. The same
   # program prepared again is the same packet, found under its new root.
   moved_root <- file.path(root, "moved"); dir.create(moved_root)
   file.copy(f$capture, moved_root, recursive = TRUE)
@@ -876,7 +876,7 @@ test_that("readable plan rules expose the active graph and distinguish policy fr
   preference <- rows[rows$kind == "Planning preference", ]
   expect_true(any(grepl("15 credits; never more than 16", preference$rule, fixed = TRUE)))
   expect_true(all(preference$source_url == "" & preference$quote == ""))
-  # No math course is suggested: the program names none, so math is Gen Ed space (I97).
+  # No math course is suggested: the program names none, so math is Gen Ed space.
   expect_false(any(rows$kind == "Suggested general coursework" & grepl("MATH", rows$rule, fixed = TRUE)))
   expect_true(all(grepl("not evaluated", rows$effect[rows$kind == "Recorded catalog requirement"], fixed = TRUE)))
   prepared <- build_degree_plan_rules(test_degree_catalog, test_degree_roadmaps, roadmap_view(HISTORY, "intermediate"))$rows
@@ -1095,7 +1095,7 @@ test_that("each picker opens on the start the institution's file marks, one per 
   expect_error(validate_degree_roadmaps(bad, test_degree_catalog), "opens must be TRUE or FALSE")
 })
 
-test_that("the board's math sentence names the route's math course, or says what the start adds (I97)", {
+test_that("the board's math sentence names the route's math course, or says what the start adds", {
   testthat::local_edition(3)
   expect_snapshot({
     roadmap_view(BIOLOGY, "algebra")$math_note
@@ -1104,7 +1104,7 @@ test_that("the board's math sentence names the route's math course, or says what
   })
 })
 
-test_that("a program with no math course plans only its start's preparation and never inherits calculus (I97)", {
+test_that("a program with no math course plans only its start's preparation and never inherits calculus", {
   h <- roadmap_plan(HISTORY, "intermediate")
   expect_equal(h$nodes$code[h$nodes$track == "math"], "MATH 1215")
   expect_equal(node_at(h, "math1215"), 1L)

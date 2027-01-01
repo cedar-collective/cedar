@@ -18,7 +18,7 @@
 #   load            the credits the student carried at census, every course
 #                   and campus: still registered at the end of the term or
 #                   withdrawn from late (attempted_unm_credits, which counts a
-#                   late withdrawal since I151). Banded at
+#                   late withdrawal). Banded at
 #                   FULL_TIME_TERM_CREDITS, a four-year pace and
 #                   HEAVY_TERM_CREDITS for the institution's first student
 #                   level (the first row of student_levels.csv, as Graduation

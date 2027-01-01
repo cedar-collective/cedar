@@ -23,17 +23,17 @@ The rules an agent must not violate, each written out in full below. This is the
 - The forecast target is **unique total class-list demand** — not DESR final enrollment, not census.
 - **Capacity is an audit and planning comparison, never a demand predictor.** Capacity reached means first-day occupancy filled 98% of the seats or more, never that ever-registered demand exceeded them; an unknown first day is unknown occupancy, neither reached nor unreached. A reached-capacity overprojection is labeled `Capacity-bounded`; never display its one-sided technical zero as ordinary 0% error.
 - **Selection is rolling and the published accuracy is out of sample.** Prior same-season is the default; a challenger replaces it only by beating it by `selection_challenger_margin` on at least `selection_min_backtests` (3) earlier shared aftcasts, the rule is replayed at every historical fold, and `wape` / Depth / Accuracy on the published row are the realised error of what the rule would have picked. Never report a winner's fit on the folds that chose it (the 0.18.0 engine did: 13.7% reported, 16.5% honest, 15.9% for doing nothing).
-- **Two candidates, one idea (0.20.0; seats judged on the first day from 0.21.0).** Prior same-season is the spine. The adjusted candidate is the spine plus a floor where the prior term was saturated (first-day fill at or above 90%: the students still waiting who are on no campus's class list in the market, added to the spine in its own ever-registered units, never to first-day enrollment — ISSUES.md I27) plus deltas read from the term just finished: the course's own enrollment change, the change in its listed predecessor (`projection_sequences.csv`, the course taken the term before it; 0.26.0) at that pair's own rate, and its other feeders' pooled change, each times the historical carry-through rate. A listed predecessor's students leave the pooled feeders, so none counts twice. Enrollments, never grades. `validate_spine_rows()` rejects an adjusted row whose parts do not sum. No other level estimator and no bias correction: the audits are in `forecasting-lessons.md`, and a new candidate enters only as a challenger that beats the spine rolling. Planning sections and seat gaps are sized from projected registrations (`projected_classlist_total`), not first-day seats (0.23.0). Registrations run a median 8% above the first day, and that margin is deliberate: running short of seats costs more than an empty one. Sized on the first day, 61% of 207 past aftcasts planned fewer seats than were filled on day one; sized on registrations, 32%, with seats short and spare in balance. `projected_first_day_equivalent` (registrations times the course's first-day retention) is shown beside it as context, never as the planning number.
-- **Intersession is out of the forecast (0.24.0).** `prepare_enrollment_projection_inputs()` drops sections and class-list rows in an `intersession_parts_of_term` part of term (`settings.csv`; UNM's December `INT`) before anything reads them. It starts weeks after the term's first day and registers after the term settles, so counting it blanked first days (ISSUES.md I28) and read the Fall spine from a partial Fall (I35).
+- **Two candidates, one idea (0.20.0; seats judged on the first day from 0.21.0).** Prior same-season is the spine. The adjusted candidate is the spine plus a floor where the prior term was saturated (first-day fill at or above 90%: the students still waiting who are on no campus's class list in the market, added to the spine in its own ever-registered units, never to first-day enrollment) plus deltas read from the term just finished: the course's own enrollment change, the change in its listed predecessor (`projection_sequences.csv`, the course taken the term before it; 0.26.0) at that pair's own rate, and its other feeders' pooled change, each times the historical carry-through rate. A listed predecessor's students leave the pooled feeders, so none counts twice. Enrollments, never grades. `validate_spine_rows()` rejects an adjusted row whose parts do not sum. No other level estimator and no bias correction: the audits are in `forecasting-lessons.md`, and a new candidate enters only as a challenger that beats the spine rolling. Planning sections and seat gaps are sized from projected registrations (`projected_classlist_total`), not first-day seats (0.23.0). Registrations run a median 8% above the first day, and that margin is deliberate: running short of seats costs more than an empty one. Sized on the first day, 61% of 207 past aftcasts planned fewer seats than were filled on day one; sized on registrations, 32%, with seats short and spare in balance. `projected_first_day_equivalent` (registrations times the course's first-day retention) is shown beside it as context, never as the planning number.
+- **Intersession is out of the forecast (0.24.0).** `prepare_enrollment_projection_inputs()` drops sections and class-list rows in an `intersession_parts_of_term` part of term (`settings.csv`; UNM's December `INT`) before anything reads them. It starts weeks after the term's first day and registers after the term settles, so counting it blanked first days and read the Fall spine from a partial Fall.
 - **The pressure bump is a planning allowance, never a forecast (0.23.0; 5% from 0.26.0).** A course near full on the first day in every one of its last three same-season offerings with a known first day (at least two) is planned for 5% more registrations than last time, or for the students left waiting if that is more. A near-full course's registrations follow its seats — given 10% or more seats they filled them (89 course-terms), held flat they stayed flat (139), cut they fell by the cut (51) — so its count understates demand. 5% is the median always-full Fall 2026 course's waiting backlog (4.7%), chosen over 10% because new sections need instructors who may not exist; feeders never cancel it, because the backlog does not leave with them. The bump raises `planned_registrations` and the sections, never `projected_classlist_total`, WAPE or the accuracy axes. The 5% is an allowance until retained waitlists can measure it; it must not be silently tuned. The page replays the share on the published past forecasts (`projection_pressure_bump_record()`, arithmetic over the saved aftcasts): the total against what registered and the typical miss, with and without it. A headcount-growth allowance was replayed in its place on 2026-11-20 and came within a point on both, so the rule stands (`forecasting-lessons.md`).
 - **The plan follows the term just finished (0.26.0).** Where the published projection is the spine, `projection_plan_feeder_adjustment()` adds the adjusted candidate's listed-predecessor change every time and its pooled feeder change only when the feeders moved `plan_feeder_change` (5%) or more either way; where the adjusted candidate is published, its projection already holds both and the plan adds nothing. Only Spring plans follow feeders (`plan_feeder_seasons`, 0.27.0): following Fall feeders made past Spring forecasts closer, while a Spring feeder's change pointed the way the Fall course moved no more often than chance, so a Fall plan adds nothing and says why. `planned_registrations = max(0, projected + feeder adjustment + bump)`; `validate_pressure_bump_rows()` rejects any other sum, and the page states how much each part added. The sequence list is the institution's (`projection_sequences.csv`): a pair belongs on it only when most of the earlier course's students take the later one the next term and its changes have shown up there — not courses that merely share students, such as a cohort block.
-- **Weak rows remain visible** with an explicit `Unrated`/`None` axis value and a reason. Do not withhold them, relabel them, or invent a default. Projections carry three independent reader-facing axes — `stability` (model-free, from the course's own history), `depth` (comparable aftcast evidence), `accuracy` (how close those aftcasts landed; shown to readers as **Reliability**, High / Moderate / Low, since 0.23.0) — plus `seat_consistency` (how often the course's seats moved 10% or more across the same aftcast terms), shown as counts beneath reliability. Readers see stability as **Own history** and depth as **Evidence**. They may disagree; never collapse them into one label. **Whose miss it was is read per aftcast, never off the seat count** (`projection_fold_miss_cause()`, ISSUES.md I40): the schedule's when a near-full course's seats moved the way the forecast missed or held at near full, the forecast's own when the course had seats to spare, whatever its seats did.
+- **Weak rows remain visible** with an explicit `Unrated`/`None` axis value and a reason. Do not withhold them, relabel them, or invent a default. Projections carry three independent reader-facing axes — `stability` (model-free, from the course's own history), `depth` (comparable aftcast evidence), `accuracy` (how close those aftcasts landed; shown to readers as **Reliability**, High / Moderate / Low, since 0.23.0) — plus `seat_consistency` (how often the course's seats moved 10% or more across the same aftcast terms), shown as counts beneath reliability. Readers see stability as **Own history** and depth as **Evidence**. They may disagree; never collapse them into one label. **Whose miss it was is read per aftcast, never off the seat count** (`projection_fold_miss_cause()`): the schedule's when a near-full course's seats moved the way the forecast missed or held at near full, the forecast's own when the course had seats to spare, whatever its seats did.
 - **Where error comes from is shown, not asserted.** `annotate_projection_fold_conditions()` tags every aftcast with its seat change and whether the term before it was near full; `summarize_projection_error_sources()` sums the published rule's error by whose miss each aftcast was (`projection_fold_miss_cause()`, the same rule each course's reading uses), and the page's "Where forecast error comes from" panel renders it from the loaded bundle. Most error came when a near-full course's seats moved the way of the miss or held (80% of Spring 2027's aftcast error, 92% of Fall 2027's); only the rest, with seats to spare or seats moving against the miss, is the forecast's own.
 - **Reader-facing text uses the page's words, never the model's.** Last year's registrations (not "spine" or "prior same-season"), the students still waiting (not "floor"), a change (not "delta"), a sharp change (not "regime"), near full (not "saturated"), past forecasts (not "aftcasts"), and a count that stopped at its seats (not "capped"). This covers the method labels in `CEDAR_ENROLLMENT_PROJECTION_METHODS`, every stored note the bundle carries (`floor_basis`, `delta_basis`, the adjusted candidate's `reason`, `floor_note`, `regime_note`, the recommendation) and the module's text; `test-projection-page-text.R` greps the module and the registry for the forbidden words, and the browser suite greps the rendered page. The internal names stay in code, column names and these developer pages.
 - **The page states its record before anything is opened.** `projection_track_record_summary()` returns, beside the published and default WAPE, the error where seats held and where they moved (`seat_consistency_change`), the signed bias, a `headline` the module renders in the five-line brief (`projection_in_brief_ui()`), and a sentence that names the direction of the bias and why last year's count runs low. `enrollment_projection_attempts_ledger()` is the page's list of ideas tried, their result and status; it summarises this page's ledger and `forecasting-lessons.md`, and a test checks it is complete.
 - **A miss the schedule set is shown grey, not red.** `projection_reliability_display()` labels a Low or Moderate course whose `miss_cause` is `seats` as "set by seats" in a neutral tone (`reliability_tone`, `reliability_label` on the view table); High stays coloured, and the rating itself (`accuracy`) is unchanged for sorting, flags and the preview.
 - **The draft's own answer, beside the plan.** `build_enrollment_projection_draft_comparison()` adds `if_seats_fill`: for a course near full last year (`adjusted_saturated_prior`), the draft's seats times last year's registrations per seat (`observed_baseline` over the latest `recent_history` capacity); NA for a course with seats to spare. It is a planning comparison under the capacity rule above, never the forecast, and never enters WAPE or the axes.
-- **A recent term with no first-day count for any course is named on the scope bar**, computed by `projection_undated_history_terms()` from the view's history (`meta$undated_terms`), never written in prose (ISSUES.md M32), and the bar counts the rows shown against the bundle (`meta$n_bundle_rows`).
+- **A recent term with no first-day count for any course is named on the scope bar**, computed by `projection_undated_history_terms()` from the view's history (`meta$undated_terms`), never written in prose (ISSUES E1), and the bar counts the rows shown against the bundle (`meta$n_bundle_rows`).
 - **The term just finished's waiting students are context, never the plan (schema 26).** `adjusted_waitlisted_preceding` counts the students left waiting in the term before the target on no class list for the course in the market; `NA`, never zero, when that term is unobserved or kept no waitlist rows. The page flags, states and sums it; nothing adds it to the forecast or the plan until Spring class lists can measure how many of them register.
 - **The draft comparison is arithmetic over saved rows.** `build_enrollment_projection_draft_comparison()` sets each course's planned registrations beside the target term's schedule as the bundle captured it (`target_schedule_as_of`), separating a draft short of the students expected on day one from one short only of the planning margin. A changed draft rebuilds the bundle on the next refresh; Shiny never refits to compare.
 - Miss explanations say `Potential explanation` / `Potential contributor` — not causal claims.
@@ -86,7 +86,7 @@ for the two on 2026-11-25, inside a deploy step that is stopped at 60), and most
 deploys touch no projection source at all. Whether a diff will is said before
 the merge: by `./run-tests.sh --changed`, and by the pull-request check named
 `Deploy: rebuilds both projection bundles (about 45 minutes)`. Both read the
-list through `scripts/projection-model-source.sh` (ISSUES M77).
+list through `scripts/projection-model-source.sh` (ISSUES U33).
 
 The gate owns **model** staleness only. Data-driven staleness stays with the
 morning refresh, which still runs the full signature comparison including
@@ -228,8 +228,7 @@ occupancy every seat judgment reads (0.21.0). It is `NA`, never a partial count,
 for a course-term whose class lists carry no status dates (`first_day_basis =
 "undated"`), that has a section the schedule gives no start date
 (`"no_start_date"`), or that has a session which had not begun when the class
-list was pulled (`"sessions_pending"`, such as a second-half session;
-ISSUES.md I28). A
+list was pulled (`"sessions_pending"`, such as a second-half session). A
 pending term also carries `first_day_started_enrl`, the count over the sessions
 that had begun. Divided by all the scheduled seats it is a lower bound on fill,
 so `projection_judged_first_day()` uses it only where it already reaches the
@@ -247,9 +246,8 @@ drops sections and class-list rows whose part of term is in
 December sessions that belong to Fall) before anything reads them. A student in
 both a regular and a December section counts once, by the regular one. An
 intersession starts weeks after the term's first day, so its rows made a
-course's first day unknown until December (ISSUES.md I28), and it registers
-after a Fall settles, so its students read the Fall spine from a partial Fall
-(I35).
+course's first day unknown until December, and it registers
+after a Fall settles, so its students read the Fall spine from a partial Fall.
 
 Before market aggregation, repeated ABQ/EA rows are collapsed to one
 student-course-term. A currently registered record wins over a drop record; a
@@ -386,7 +384,7 @@ seats are unknown). Two summaries read them from the published rule's aftcasts
   `seat_consistency_terms` and `seat_consistency_moves`. The page shows the
   counts beneath Reliability ("seats moved in 1 of 4") and in the detail as a
   grey badge, never as a rating of its own: a seat move alone does not say
-  whose a miss was (ISSUES.md I40).
+  whose a miss was.
 
 Whose miss each aftcast was is one rule, read by both the page-wide panel
 and each course's reading (`R/branches/enrollment-projection-error-sources.R`):
@@ -448,7 +446,7 @@ In the view (`R/features/enrollment-projection-view.R`):
   in Fall 2026 point lower"), with a decimal under 1%. A near-full course's
   count is "capped by its seats and understates demand", never "a floor":
   that is evidence about last year, and falling feeders can take this year's
-  forecast below it (ISSUES.md I42).
+  forecast below it.
 - `projection_waiting_flags(projections, model_config)`,
   `projection_waiting_notes()` and `projection_preceding_waiting_summary()`
   read `adjusted_waitlisted_preceding` (schema 26): the students left waiting
@@ -463,7 +461,7 @@ In the view (`R/features/enrollment-projection-view.R`):
 The rule replaced one read off the course's seat-consistency rating, under
 which Low reliability with any seat move in the window was the schedule's.
 That gave a course whose seats moved every year but never filled to the
-schedule, though the misses were the forecast's own (ISSUES.md I40). On the
+schedule, though the misses were the forecast's own. On the
 schema-26 bundles of 2026-10-29, 80% of Spring 2027's published-rule aftcast
 error (301 aftcasts) and 92% of Fall 2027's (311) came when a near-full
 course's seats moved the way of the miss or held; 20% and 8% were the
@@ -539,7 +537,7 @@ holds registered, waiting (the canonical rule), early and late drops, and active
 sections and seats. A crosslisted class is one section, under its home
 listing; seats are each listing's own, so a class's seats are its listings'
 rows added together. A snapshot taken before 2026-12-12 (`schema_version` 1)
-holds a crosslisted class's seats under its home listing only (ISSUES I138);
+holds a crosslisted class's seats under its home listing only;
 both versions are read, and a reader of seats across that date reads the
 column. There are no student IDs. Part of term is kept so a reader can leave out intersession. A source with
 no pull for the term has `NA` counts, never zeros: before Spring registration
@@ -646,7 +644,7 @@ waitlist, compared with the spine. First-day enrollment leaves out the early
 drops the spine counts, so the floor rose above the spine only when the
 waitlist outnumbered the term's early-drop churn: on Fall 2027, 245 waiting
 students in 36 saturated courses lifted the projection by 77, and 24 of those
-courses not at all (ISSUES.md I27). `validate_spine_rows()` now rejects any
+courses not at all. `validate_spine_rows()` now rejects any
 adjusted row whose uplift is not its waiting count when saturated and zero
 otherwise.
 
@@ -905,7 +903,7 @@ also named. The summary table compresses this to a short phrase; the course
 spotlight preserves the full interpretation.
 Prediction intervals use the selected method's historical 80th-percentile
 absolute error. These are empirical planning intervals, not formal probabilistic
-confidence intervals, and they assume seats like last year's (ISSUES.md M35).
+confidence intervals, and they assume seats like last year's.
 `summarize_projection_range_coverage()` rebuilds each past published forecast's
 range from the course's earlier published forecasts only and counts how often
 it held, split by whether that term's seats stayed within
@@ -973,7 +971,7 @@ and major off `cedar_student_terms` (ADR-001 step 5): the classification
 academic studies recorded for that term, and the primary major
 (`primary_major_code`), where 0.28.0 took the most common value on the
 student-term's class-list rows. The class list stamps a late pull's
-classification a step ahead (ISSUES.md I47), which moved the incoming
+classification a step ahead, which moved the incoming
 first-semester signals for terms pulled late. A class-list student-term the
 table lacks is refused.
 
@@ -1017,7 +1015,7 @@ terms again, one row per delivery campus that offered the course, with that
 campus's `scheduled_sections`, `scheduled_capacity`, `first_day_enrl`,
 `first_day_basis` and `first_day_fill` (each student counted once within the
 campus). It never feeds a projection. It keeps a campus full on the first day
-visible beside one with room, which pooling the market hides (ISSUES.md M36):
+visible beside one with room, which pooling the market hides (ISSUES E33):
 the summary flag "EA full in Spring 2026, ABQ had room" compares the latest
 term's complete campus first days at the two seat-fill levels, read live, and
 names that term. Published
@@ -1043,7 +1041,7 @@ are unchanged and shown as context. Published rows gain
 
 Model 0.22.0 keeps schema 21. Its `floor_uplift` is the spine-unit floor, and
 `waitlisted_prior` counts only students on no campus's class list in the
-market (ISSUES.md I27); `validate_spine_rows()` enforces that the two agree.
+market; `validate_spine_rows()` enforces that the two agree.
 
 Schema 21 (model 0.21.0) judges and sizes seats on the first day of classes.
 The market enrollment history gains `first_day_enrl` (and its
@@ -1242,7 +1240,7 @@ at 0% growth cannot disagree with the projection it is anchored on.
 Groups live in `CEDAR_POPULATION_GROUPS` (`institution/<id>/population_groups.csv`, read by `R/lists/population-presets.R`) and are
 shared with Pathways, so "health professions" means one thing across CEDAR. They
 list **declared program codes** (since 2026-11-16; they listed names before,
-and one Banner name covers several programs, ISSUES M56).
+and one Banner name covers several programs).
 `population_group_major_codes()` adds the pre-majors whose `programs.csv`
 `leads_to` is a group code and the codes a confirmed rename in
 `program_code_history.csv` joins. A name joins nothing.
@@ -1253,8 +1251,7 @@ a group program's name, or a pre-major with no `leads_to`.
 lists group codes no student holds; neither joins the group until the file
 says so. Run that audit when adding a group. `FMDL` ("Medical Laboratory
 Science" against `MEDL`'s "Medical Laboratory Sciences") is the case that once
-went missing; its `programs.csv` row leads it to `MEDL`. ISSUES.md I7
-documents the mapping defect. The conversion from names kept every group's
+went missing; its `programs.csv` row leads it to `MEDL`. The conversion from names kept every group's
 codes exactly (each group resolves to the same codes it did by name on the
 2026-11-16 tables), and the audit found no near miss.
 

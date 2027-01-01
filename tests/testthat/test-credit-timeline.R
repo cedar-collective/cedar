@@ -286,7 +286,7 @@ test_that("credit brought from elsewhere: the earned pair's gap, a row only wher
   expect_error(credit_brought_from_elsewhere(NULL, "C-A", "UG"), "programs is required")
 })
 
-test_that("CT01: the pair is read at one level, so later graduate pulls do not outvote it (ISSUES I125)", {
+test_that("CT01: the pair is read at one level, so later graduate pulls do not outvote it", {
   # CT_D: one undergraduate pull with 60 brought, two graduate pulls whose
   # own pairs are equal.
   expect_equal(credit_brought_from_elsewhere(cedar_programs_ct, "CT_D", "UG")$brought, 60)

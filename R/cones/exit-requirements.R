@@ -108,7 +108,7 @@ get_exit_requirement_progress <- function(students, programs, attempts, requirem
                                caller = "get_exit_requirement_progress")
   # A course can be read if it was graded by the last term anyone left in.
   # With no student there is no such term, and nothing can be read (max() of
-  # nothing warns and gives -Inf; ISSUES M64).
+  # nothing warns and gives -Inf).
   exit_terms <- as.integer(students$exit_term)
   graded_by_last_exit <- if (length(exit_terms) == 0L) {
     character(0)

@@ -27,7 +27,7 @@ test_that("a value its box cannot accept is named, each bound and a fraction of 
   module_env <- low_enrollment_module_env(low_enrollment_module_record())
   out_of_range <- module_env$low_enrollment_thresholds_out_of_range
 
-  # The values in ISSUES I113: three levels at 9999 and graduate at 0, which
+  # Values that once broke the page: three levels at 9999 and graduate at 0, which
   # stopped build_low_enrollment_page() with "1 or more". Only graduate was
   # illegal to the feature; all four are outside what the boxes advertise.
   expect_equal(

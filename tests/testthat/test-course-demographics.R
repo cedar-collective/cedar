@@ -152,7 +152,7 @@ test_that("multi-campus trend denominators include campuses where a category is 
 # Who a student is comes from cedar_student_terms (ADR-001 step 2). The fixture
 # table has no programs rows, and every HIST 1110 registered student-term is
 # the student's first on record, so where they stood when it began is Not known
-# (ISSUES I92), with no primary major (the roster's major_code is NA too); the
+# (ISSUES D4), with no primary major (the roster's major_code is NA too); the
 # tests below stamp the table and the roster separately to show which one the
 # summary reads.
 # -----------------------------------------------------------------------------

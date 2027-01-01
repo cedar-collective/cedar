@@ -23,7 +23,7 @@ For the solo-maintainer workflow, interpretations are authored as versioned JSON
 under `institution/<id>/catalog_interpretations/<edition>/`. Staging
 (`normalize-degree-catalog.R stage`, below) validates them and adds them to the
 store; the app stages them when it starts, which is how production's store gets
-them (ISSUES M86). The maintenance CLI imports and exports
+them (ISSUES U34). The maintenance CLI imports and exports
 proposals; there is no upload in the app. No API credential or new dependency is required.
 
 The initial v1 files cover History, Philosophy, Business Administration and
@@ -195,7 +195,7 @@ not in Git:
 A packet names its archive by folder, found under the capture root, so the
 same sources make the same packet on every machine. A packet prepared before
 2026-11-27 recorded the archive's absolute path; its program prepared again
-keeps that packet rather than writing a second (ISSUES I103).
+keeps that packet rather than writing a second.
 
 Review stores must be writable by the Shiny worker for staging and decisions;
 keep those directories owned by the application's deployment user. The store
@@ -204,7 +204,7 @@ archive over it read-only. Preserve the whole review store and capture archive
 together in durable storage.
 
 **A committed reading needs its packet and its captured pages on every server
-that runs the app** (ISSUES I101). Copy both from the machine that prepared
+that runs the app**. Copy both from the machine that prepared
 them with `bash scripts/sync-catalog-store.sh` (`--dry-run` first lists what
 it would copy) before merging the reading. It only adds and updates, so the
 server's own proposals and reviews are kept. The deploy runs
@@ -242,7 +242,7 @@ record) and writes nothing.
 |---|---|
 | a required `course` | one tile |
 | `choose_n` / `any`, or credits from a listed set | one choice, with its options; a two-course option fills two tiles |
-| `choose_n` / `any` with an option that names no course ("one strand", three of them 9 credits of endorsement courses) | elective space for k of its smallest option's credits; k tiles of unknown credits when an option states none (ISSUES I98) |
+| `choose_n` / `any` with an option that names no course ("one strand", three of them 9 credits of endorsement courses) | elective space for k of its smallest option's credits; k tiles of unknown credits when an option states none |
 | a credit group whose listed courses add to its minimum | each course required |
 | an unlisted credit pool inside a group | elective space, credits ÷ 3 tiles (rounded, at least one) |
 | an unlisted credit rule at the top of the tree | listed for a reviewer, never a tile: the schema cannot tell an elective pool from a total or a residency rule |
@@ -277,7 +277,7 @@ beside its hand-built board, semester by semester.
   cites the record's Degree Hours field. The record's field is text ("120", or
   "A minimum of 128 hours"), so it is never parsed for the number; when it is
   a bare number, the two must agree, and the build stops naming the program
-  otherwise (ISSUES I99).
+  otherwise.
 - **Placement.** A lower-division tile starts in semester 1 and an upper-division
   one at the semester most authored plans use (5). The scheduler moves each one
   later for prerequisites and load, as it does for an authored board. An elective
@@ -286,7 +286,7 @@ beside its hand-built board, semester by semester.
   least 6 credits from 400 - 499" is 400), and a 400-level slot starts at the
   plan's `senior_level_from_semester`. A slot with no stated number takes its
   group's level: upper when every course its group requires is upper. A label is
-  never read for a level (ISSUES I64).
+  never read for a level.
 - **Arrows** come from the course pages' structured requisites in a catalog
   analysis from extractor 1.4.0 or later, timed by the catalog's own template
   ([catalog-scanning.md](catalog-scanning.md#requisite-timing)). A requisite
@@ -309,7 +309,7 @@ beside its hand-built board, semester by semester.
     draws each other as its own course tile, when the routes already plan
     that course's preparation and do not pass through it: College Algebra
     gets the routes and Introduction to Statistics is a tile
-    (`degree_board_routed_math()`, I115). Calculus I beside College Algebra
+    (`degree_board_routed_math()`). Calculus I beside College Algebra
     stops.
   - Preparation tiles cite their route's course evidence.
   - Other shared tiles are labelled illustrative.
@@ -467,7 +467,7 @@ item leads or no quote stands under), with the status table below; it never
 needs the review store. A reading edited since the list was compiled is
 named above the list until the boards are recompiled.
 
-**Every quote is words a reader finds on the page its link opens** (I120).
+**Every quote is words a reader finds on the page its link opens**.
 Each row of `degree_reading_quotes.csv` names that page (`catalog_url`) and
 how its words are found there (`quote_kind`):
 
@@ -523,7 +523,7 @@ the readings, one row per issue whose status was decided
 
 ```csv
 "program_id","reading","issue","cedar_status","cedar_note","catalog_status","catalog_note","decided"
-"S1UbmzUZs","catalog_interpretations/2026-2027/liberal-arts-integrative-studies.v1.json","question:4","not_an_issue","CEDAR's own question, not the catalog's: ISSUES.md M92.","","","2026-12-05"
+"S1UbmzUZs","catalog_interpretations/2026-2027/liberal-arts-integrative-studies.v1.json","question:4","not_an_issue","CEDAR's own question, not the catalog's: ISSUES E4.","","","2026-12-05"
 ```
 
 An issue is named by its program, the reading that raised it (`""` for the

@@ -118,7 +118,7 @@ test_that("multi-term Regstats gives each term its own earlier baseline", {
 })
 
 test_that("a count of drops below the course's usual is never raised", {
-  # ISSUES I155. Fall 2021's course-terms have fewer drops than their usual
+  # Fall 2021's course-terms have fewer drops than their usual
   # (a term not yet begun has none at all): a screen that raised either
   # direction listed them as drop anomalies. Only Fall 2020's SOCI 100, with
   # 18 early drops against a usual 4 and 20 late against 6, is raised.
@@ -201,7 +201,7 @@ test_that("Regstats reads the course-term table, requires it, and refuses an opt
   result <- get_reg_stats(test_students_regstats, test_sections_regstats, regstats_history_opt(),
                           course_terms = course_terms)
 
-  # The table is a parameter, never a global (M12): a bogus table of the old
+  # The table is a parameter, never a global: a bogus table of the old
   # or new name in the global environment changes nothing.
   bogus <- course_terms %>% dplyr::mutate(registered = registered * 100L)
   rlang::local_bindings(cedar_course_terms = bogus, cedar_cl_enrls_base = bogus,
@@ -241,7 +241,7 @@ test_that("Regstats refuses a course-term table not counted by this build over t
   expect_false(course_terms_is_current(current, rn$cedar_registrations))
   rn_base <- course_terms_for(rn$cedar_registrations, rn$cedar_sections)
   expect_true(course_terms_is_current(rn_base, rn$cedar_registrations))
-  # The class list already names the renamed subject (I45), so its renames
+  # The class list already names the renamed subject, so its renames
   # are the two renumberings; the schedule's SOC codes are on the sections.
   expect_identical(attr(rn_base, "code_renames"),
                    c("HIST 320 > HIST 3201", "SOCI 250 > SOCI 2315"))
@@ -337,7 +337,7 @@ test_that("Regstats excludes a course the list names by a former code, on every 
   expect_true("HIST 3201" %in% kept$waits_by_course$subject_course)
 })
 
-test_that("Regstats reads a course on every section listed under its code (I138)", {
+test_that("Regstats reads a course on every section listed under its code", {
   # Fall 2020: SOCI 103 has a class of its own (60 students, a limit of 100)
   # and is the partner listing of SOCI 102's class (60 more, a limit of 100):
   # 120 students against 200 seats. Against its own class's seats alone it
@@ -354,7 +354,7 @@ test_that("Regstats reads a course on every section listed under its code (I138)
   expect_equal(result$baseline_info$saturation_coverage$unmatched, 0L)
 })
 
-test_that("Regstats does not screen a course that is only another class's partner code (I139)", {
+test_that("Regstats does not screen a course that is only another class's partner code (ISSUES D11)", {
   # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class. Its own
   # limit can be reached while the class has room under SOCI 103, and the
   # table cannot say so, so it is left out: one target group fewer, and the
@@ -376,7 +376,7 @@ test_that("Regstats does not screen a course that is only another class's partne
   expect_false("SOCI 104" %in% low$sat$subject_course)
 })
 
-test_that("the schedule's old code joins the class list's new one in Regstats saturation (I45)", {
+test_that("the schedule's old code joins the class list's new one in Regstats saturation", {
   rn <- rn01_course_tables
   # Spring 2020: SOC 371 and SOC 250 are on the schedule, SOCI 371 and
   # SOCI 250 on the class list. By course every section finds its census.
@@ -757,7 +757,7 @@ test_that("get_reg_stats handles course filter — returns character all_flagged
   expect_type(result$all_flagged_courses, "character")
 })
 
-test_that("each count says whether it was taken before its census date (I121)", {
+test_that("each count says whether it was taken before its census date", {
   # EC-11: every census date is before the 2022-01-15 pull.
   ec11 <- watch_regstats$count_point
   expect_true(all(ec11$at_census))
@@ -800,7 +800,7 @@ test_that("each count says whether it was taken before its census date (I121)", 
   }
 })
 
-test_that("the page names a count by where it sat against census (I121)", {
+test_that("the page names a count by where it sat against census", {
   testthat::local_edition(3)
   mixed <- dplyr::bind_rows(watch_regstats$count_point[1, ], pending_session_count_point)
   expect_snapshot({

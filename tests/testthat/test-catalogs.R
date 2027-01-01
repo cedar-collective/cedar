@@ -89,7 +89,7 @@ test_that("UNM mapping files load into the subject-unit-college table", {
 })
 
 test_that("institution files are found from the base load_funcs() was given", {
-  # ISSUES.md I14: production's config.R sets a global cedar_base_dir to the
+  # Production's config.R sets a global cedar_base_dir to the
   # host path, which does not exist inside the container. While a list file is
   # sourced, that global environment is a calling frame, so a lookup by name
   # found it before load_funcs()'s own argument. The recorded base must win.
@@ -140,7 +140,7 @@ test_that("UNM programs.csv and source_departments.csv load and validate", {
   # Every unit has a home college: programs reach their college through it.
   expect_equal(files$units$unit_code[!nzchar(files$units$college_code)], character(0))
   # No confirmed program is reported under a unit named after its own code
-  # unless that unit really exists: the I7 failure, now impossible by file.
+  # unless that unit really exists: a phantom department, now impossible by file.
   conf <- files$programs[files$programs$status == "confirmed" & nzchar(files$programs$unit_code), ]
   expect_true(all(conf$unit_code %in% files$units$unit_code))
   sd <- validate_source_departments(read_institution_file("source_departments", dir), files$units)
@@ -309,7 +309,7 @@ test_that("decided program units hold in programs.csv", {
   # Literature with its pre-major, are LCL's.
   expect_equal(unit_of(c("EAST", "FEAS", "CLCS", "FCLC")), rep("LCL", 4))
   # FCS is Banner's pre-Computer-Science code AND the Family and Child Studies
-  # department code (ISSUES.md I9): the program goes to CS; FCS's own
+  # department code: the program goes to CS; FCS's own
   # programs, FCST and its pre-major FFCS, to the department.
   expect_equal(unit_of("FCS"), "CS")
   expect_equal(unit_of(c("FCST", "FFCS")), c("FCS", "FCS"))

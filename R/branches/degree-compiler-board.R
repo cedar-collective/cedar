@@ -75,8 +75,8 @@ degree_packet_program_facts <- function(packet) {
 #'
 #' The record writes the total as text, a number or words ("A minimum of 128
 #' hours"); the reading states it as a top-level credit rule citing that field,
-#' and a reviewer signs the reading off. The board plans to the reading's number
-#' (I99). When the record's text is a bare number, the two must agree.
+#' and a reviewer signs the reading off. The board plans to the reading's number.
+#' When the record's text is a bare number, the two must agree.
 #'
 #' @param proposal The reading's `proposal`. @param program `degree_packet_program_facts()`.
 #' @return The total, in credits.
@@ -314,7 +314,7 @@ degree_reading_gen_ed_pools <- function(reading, compiled, areas) {
 #' A board plans its math as routes toward one shared math course: a
 #' hand-built board's routes that all end there, each start's preparation on
 #' the way. A reading that requires several (College Algebra and Introduction
-#' to Statistics, I115) gets the routes to one; each other is drawn as the
+#' to Statistics) gets the routes to one; each other is drawn as the
 #' program's own course, which is right only when the chosen routes already
 #' hold that course's own preparation and do not pass through it. Statistics
 #' needs Intermediate Algebra, which the College Algebra routes plan. Calculus
@@ -462,7 +462,7 @@ assemble_compiled_degree_board <- function(compiled, courses, program, requisite
       siblings <- rules$subject_course[rules$role == "course" & rules$parent_id == r$parent_id & nzchar(r$parent_id)]
       # The band of the lowest number the reading allows for the pool ("Earned at
       # least 6 credits from 400 - 499"); without one, its group's level: upper
-      # when every course the group requires is upper (I64).
+      # when every course the group requires is upper.
       stated <- if (is.na(r$minimum_course_number)) NULL else as.character(r$minimum_course_number)
       level <- if (!is.null(stated)) course_level_from_number(stated) else
         if (length(siblings) && all(course_level_from_number(siblings) == "upper")) "upper" else "lower"

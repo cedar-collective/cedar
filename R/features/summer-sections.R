@@ -17,7 +17,7 @@
 # at a time, so a spring's count is one entering class: every year together is
 # as many classes as the class lists reach back to, one in their second spring
 # and four from their fifth, and its count of students behind rises with that
-# number while the share behind does not move (ISSUES I141).
+# number while the share behind does not move.
 SUMMER_PACE_YEARS <- c("1st year" = 1L, "2nd year" = 3L, "3rd year" = 5L, "4th year" = 7L)
 # The year the page opens on, read by the control and by what is built ahead.
 SUMMER_PACE_YEAR_DEFAULT <- names(SUMMER_PACE_YEARS)[[1]]
@@ -120,7 +120,7 @@ summer_return_by_taking <- function(result, min_n = 30L) {
 #'
 #' A spring is one entering class. A reading with several years of study in a
 #' spring is refused, never added up: the sum is as many classes as the class
-#' lists reach back to, so it rises spring by spring on its own (ISSUES I141).
+#' lists reach back to, so it rises spring by spring on its own.
 #'
 #' @param result build_pace_summer() output: one year of study.
 #' @return One row per spring `term` with a readable total: `n_finished`,

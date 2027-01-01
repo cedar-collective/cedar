@@ -29,7 +29,7 @@ test_that("RR01: each home campus is its own row, and a small one gets no rate",
   expect_equal(fall20$return_pct, c(70, NA))
 })
 
-test_that("RR01: by classification, a first term is its own group, never blank (I92)", {
+test_that("RR01: by classification, a first term is its own group, never blank (ISSUES D4)", {
   # Mark the ABQ freshmen's terms as their first, as the student-term table
   # does for a student whose record says they arrived that term.
   first <- rr01$student_terms$student_classification %in% "Freshman, 1st Yr, 1st Sem"

@@ -33,8 +33,7 @@
 # first level the institution lists, its bachelor's level). A graduate-level
 # row carries the graduate-level totals, where the two are usually equal: read
 # beside the undergraduate rows, a student who went on to graduate study
-# outvoted their own undergraduate pair and read as bringing nothing (ISSUES
-# I125: 12.6% of bachelor's graduates read more than 3 credits off).
+# outvoted their own undergraduate pair and read as bringing nothing (12.6% of bachelor's graduates read more than 3 credits off).
 #
 # WHAT THIS IS STILL NOT
 #
@@ -44,10 +43,10 @@
 #   * Attempted, not earned, unless asked. The default position counts every
 #     credit attempted, here and elsewhere: the right figure for the attempted
 #     -credit ceiling, the wrong one to set against a degree's credits or a
-#     classification (ISSUES I91: on it 27% of one fall's juniors read 90 or
+#     classification (on it 27% of one fall's juniors read 90 or
 #     more). `opt$earned = TRUE` adds the earned position beside it: credits
 #     earned here (every grade that earns credit, C- to D- included:
-#     GRADES_EARN_CREDIT, ISSUES I107) plus the earned block,
+#     GRADES_EARN_CREDIT) plus the earned block,
 #     overall_credits_earned - inst_credits_earned, recovered the same way
 #     and as stable (measured 2026-11-26: one gap on every row for 90.9% of
 #     students, 91.1% for the attempted pair). The earned block is the
@@ -95,7 +94,7 @@
 #'   `total_credits_entering`,
 #'   `total_credits_after`, and `timeline_valid` (FALSE when the student's first
 #'   term in the data is the first term of the data, or the registrar holds
-#'   more of their UNM credit than the class lists do (ISSUES I126), so their
+#'   more of their UNM credit than the class lists do, so their
 #'   earlier coursework is invisible and the running total starts too low). All of
 #'   these are ATTEMPTED credits. With `opt$earned`, before `timeline_valid`:
 #'   `unm_earned_entering`, `unm_earned_after` (completed here, before and
@@ -197,7 +196,7 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
 # Negative results are floored at zero: overall < institution is a data error,
 # not negative transfer credit.
 # Only the rows at `level` (a level code) are read: each level carries its own
-# pair, and a row with no level is at none (ISSUES I125).
+# pair, and a row with no level is at none.
 # `inst` and `overall` name the pair: attempted by default, the earned pair
 # for the earned position.
 .credit_timeline_transfer_block <- function(programs, student_ids, level, inst = "inst_credits_attempted",
@@ -246,7 +245,7 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
 #' @param student_ids The students to read.
 #' @param level The level code whose rows give the pair (a bachelor's
 #'   graduate's is the level the degree was earned at): a later graduate
-#'   pull's totals are not the undergraduate pair (ISSUES I125).
+#'   pull's totals are not the undergraduate pair.
 #' @return Tibble of `student_id` and `brought`, one row per student with the
 #'   pair on record at that level; a student without it has no row (not on
 #'   record, never 0).

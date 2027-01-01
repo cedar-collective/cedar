@@ -32,12 +32,12 @@ cedar_course_neighbors_cache_version <- 7L
 #    and `at_census` on every reported row, and drops the overview cards'
 #    `summary`.
 # v12: a course with a class of its own and a partner listing of another class
-#    is screened on the seats of both (cedar_course_terms build 6, ISSUES I138).
-#    A course that is only a partner code is still not screened (I139).
+#    is screened on the seats of both (cedar_course_terms build 6).
+#    A course that is only a partner code is still not screened (ISSUES D11).
 # v13: the dashboard profile no longer has a near full of its own (it was
 #    85%): a run kept under it is not read again.
 # v14: the dashboard profile lists a course at 3 students waiting, not 2.
-# v15: the drop screens raise more drops than usual only (ISSUES I155).
+# v15: the drop screens raise more drops than usual only.
 # v16 adds near_full_by_college, the courses judged and near full by college.
 cedar_regstats_cache_version <- 16L
 
@@ -296,7 +296,7 @@ clear_course_cache <- function(course_code) {
 #   v13 — the student donuts read each seat's major and class standing off
 #        cedar_student_terms (ADR-001 step 5); the enrl tab hashes it.
 #   v14 — Headcount charts title their axes in words ("Students", no
-#        `student_count`; ISSUES M46). The charts are stored in the payload.
+#        `student_count`). The charts are stored in the payload.
 #   v15 — the Credit Hours charts name their terms and course levels in words.
 cedar_dept_cache_version <- 15L
 

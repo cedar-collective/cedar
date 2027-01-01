@@ -54,7 +54,7 @@ test_that("fixture institution survives production transforms with usable proven
   # The institution has no applicants, and its empty table still reads: the
   # transform keeps the columns it knows by the export's names, so a column
   # named any other way is gone from the table the app loads, and every reader
-  # of high-school GPA stops (I137).
+  # of high-school GPA stops.
   applicants <- qs2::qs_read(file.path(target, "cedar_applicants.qs"))
   expect_equal(nrow(applicants), 0L)
   expect_equal(nrow(applicant_hs_gpa(applicants)), 0L)
@@ -72,7 +72,7 @@ test_that("fixture institution survives production transforms with usable proven
   programs <- attached$cedar_programs
   expect_equal(unique(programs$dept_code[programs$major_code %in% "PSYC-MIN"]), "PSYC")
   expect_equal(nrow(anti_join(students, sections, by = c("term", "crn"))), 0L)
-  # One instructor ID in both tables (I52): the transform hashes each source
+  # One instructor ID in both tables: the transform hashes each source
   # alike, so a section's instructor is its class-list rows'. Sections carry
   # no faculty attribute.
   expect_false("job_cat" %in% names(sections))

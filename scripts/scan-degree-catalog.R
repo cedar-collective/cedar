@@ -50,7 +50,7 @@ if (command %in% c("scan", "capture")) {
   if (!is.null(id)) sources <- sources[sources$source_id == id, ]
   if (nrow(sources) != 1L) stop("Select one configured --source-id", call. = FALSE)
   # The archive lives in the app's data directory beside the Banner tables,
-  # which is not the repository's data/ on a host (ISSUES I101).
+  # which is not the repository's data/ on a host.
   if (is.null(output)) {
     data_dir <- Sys.getenv("CEDAR_DATA_DIR")
     if (!nzchar(data_dir)) stop("Pass --output, or set CEDAR_DATA_DIR to the app's data directory", call. = FALSE)

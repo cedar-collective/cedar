@@ -14,7 +14,7 @@
 # are right, IDs look like well-formed hashes, and each table is internally
 # coherent. Only a join reveals it, and a join that silently returns fewer rows
 # looks like sparse data rather than a broken key. This is what let
-# cedar_programs and cedar_degrees sit split at term 202480 — see ISSUES.md I1.
+# cedar_programs and cedar_degrees sit split at term 202480.
 #
 # Depends on: nothing outside dplyr. No other cones.
 

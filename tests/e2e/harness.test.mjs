@@ -88,7 +88,7 @@ try {
   landed === 'Gen Ed' ? ok('connect() returns the landed tab', landed)
                       : bad('connect() returns the landed tab', landed);
 
-  // ISSUES I85: connect() returns once the server has run the session's start
+  // connect() returns once the server has run the session's start
   // (a busy-to-idle cycle), which a quiet page does not show on a process
   // that is still compiling.
   const cycles = await page.evaluate(() => window.__cedarStartCycles);

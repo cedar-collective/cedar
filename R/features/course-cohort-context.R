@@ -272,7 +272,7 @@ course_cohort_context_balance <- function(payload, student_terms, attempts, prog
 #' classification most of those terms' takers held, and the college and level
 #' their attempt rows carry. Each is read off the takers whose home campus is
 #' in the scope the page opens on, the population the comparison will be run
-#' over (ISSUES I60): read off every taker, a branch campus's dual-credit
+#' over: read off every taker, a branch campus's dual-credit
 #' students chose a main-campus page's classification, and the page opened on
 #' a population that held almost none of the course's takers. An
 #' institution's names never appear in platform code.
@@ -306,7 +306,7 @@ course_cohort_context_defaults <- function(course, student_terms, attempts, edge
     if (!col %in% names(student_terms)) stop("[course-cohort-context.R] student_terms lacks ", col, call. = FALSE)
   }
   # A first term is its own group, "New students", so a course taken in
-  # students' first term opens on them (ISSUES I92).
+  # students' first term opens on them (ISSUES D4).
   student_terms <- with_shown_classification(student_terms)
   edge <- cedar_longitudinal_edge(edges)
   if (is.null(edge)) {
@@ -323,7 +323,7 @@ course_cohort_context_defaults <- function(course, student_terms, attempts, edge
   }
 
   # The scope the page opens on, and the takers inside it: every default
-  # below is read off the population the comparison will run over (I60).
+  # below is read off the population the comparison will run over.
   campuses <- cedar_campus_choices(enrolled, col = "student_campus")
   campus <- intersect(as.character(opt$campus %||% character(0)), campuses)
   if (length(campus) > 0L) {

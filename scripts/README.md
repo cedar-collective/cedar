@@ -231,7 +231,7 @@ For daily automated updates:
 
 This replaces the old multi-step crontab with a single command. Keep it to
 this one line: a separate timed restart beside the refresh cut the refresh on
-2026-12-12 and the app would not start (ISSUES I133). `restart-cedar.sh` now
+2026-12-12 and the app would not start. `restart-cedar.sh` now
 waits for a refresh that is running (up to `REFRESH_WAIT_LIMIT` seconds, two
 hours unless set) and does not restart if it is still running then, but the
 single line is what keeps the two in order.
@@ -244,7 +244,7 @@ and Bird's Eye > Holds reads them. `update-data.sh` updates files and report cac
 `restart-cedar.sh --update` also reloads the running app after success.
 `--hard-restart` restarts the container: the default soft reload starts a new
 R process and leaves the old one running beside it until the container next
-restarts (ISSUES M69).
+restarts.
 
 ### Sharing with collaborators
 
@@ -426,11 +426,11 @@ retry on the next successful data refresh. A one-shot request remains queued
 when it fails. Automatic and manual checks share `rebuild-request.yml.lock`
 to prevent overlap. A hard-killed process leaves this lock behind; its
 heartbeat stops with the process, and the next run takes the lock over once
-the heartbeat is 10 minutes old (ISSUES.md I6), so nothing needs removing by
+the heartbeat is 10 minutes old, so nothing needs removing by
 hand. Removing a one-shot
 request cancels that force-build, not the automatic policy. "Cannot create the
 rebuild lock" is a different failure: there is no lock to remove, and
-`output/` is not writable from wherever the build ran (ISSUES.md I19).
+`output/` is not writable from wherever the build ran.
 
 By default the command replaces
 `output/projections/enrollment-projections-TARGET-latest.qs`. Routine reruns are

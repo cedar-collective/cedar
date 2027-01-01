@@ -97,7 +97,7 @@ prepare_catalog_normalization <- function(payload, program_id, root, prompt, sch
   })
   program <- records[[match(paste0("programs:", program_id), ids)]]
   # The archive by its folder name, found under the capture root wherever the
-  # archive sits, so the packet is the same on every machine (ISSUES I103).
+  # archive sits, so the packet is the same on every machine.
   packet <- list(schema_version = "1.0.0", program_id = program_id, title = program$title,
     catalog_title = payload$meta$catalog_title, catalog_id = payload$meta$catalog_id,
     source_directory = basename(normalizePath(payload$source_directory)),
@@ -133,7 +133,7 @@ write_catalog_normalization_packet <- function(root, packet) {
 #' The packet prepared before 2026-11-27 that holds these same sources
 #'
 #' Packets prepared until then recorded their archive's absolute path, so the
-#' same sources prepared now have another key (ISSUES I103). Such a packet is
+#' same sources prepared now have another key. Such a packet is
 #' the one a program prepared again keeps, not a second: its readings, staged
 #' proposals and `degree_drafts.csv` name it, and a packet is never rewritten.
 #'
@@ -246,7 +246,7 @@ list_catalog_normalization_proposals <- function(root, unit) {
 #' A reading is staged from its source packet (in the store, `root`) and the
 #' catalog pages that packet cites (in the archive, `capture_root`); neither
 #' is in Git. A reading short of either is named, every such reading in one
-#' error, so a server without the files says which (ISSUES I101). The deploy
+#' error, so a server without the files says which. The deploy
 #' runs this before it recreates the app (`scripts/check-catalog-store.R`),
 #' so a reading cannot ship without its files; staging runs it first.
 #'
@@ -442,7 +442,7 @@ stage_catalog_normalization_drafts <- function(root, directory, capture_root) {
 #'
 #' Staging checks every committed reading against its source packet and the
 #' catalog pages that packet cites. With 18 readings and 21 packets that is
-#' about half a minute, during which R answers no one (ISSUES I102), and its
+#' about half a minute, during which R answers no one, and its
 #' answer changes only when a reading or a packet does. The page stages once
 #' per process for the files as they stand (`cedar_shared_result()`), and this
 #' says what "as they stand" means: every reading file and every packet in the

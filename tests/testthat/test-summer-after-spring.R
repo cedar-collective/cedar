@@ -78,7 +78,7 @@ test_that("SS01: the page's rows: back in the fall by taking a summer course, an
   expect_equal(c(caught$no_summer_pct, caught$still_behind_pct, caught$caught_up_pct), rep(100 / 3, 3))
 })
 
-test_that("SS01: a spring's row is one entering class, never several years of study added together (I141)", {
+test_that("SS01: a spring's row is one entering class, never several years of study added together", {
   # The same spring's students as two classes: SS-A and SS-B in their 1st year, the others in their 2nd.
   two_years <- ss01$spring_students %>%
     dplyr::mutate(group = dplyr::if_else(student_id %in% c("SS-A", "SS-B"), "1st year", "2nd year"))

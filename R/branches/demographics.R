@@ -157,7 +157,7 @@ summarize_student_demographics <- function(filtered_students, student_terms, cou
 #' readers pivot and plot on them.
 DEMOGRAPHIC_STUDENT_TERM_COLS <- c(
   student_classification = "student_classification",
-  # The report's value, for the projections alone (ISSUES I92).
+  # The report's value, for the projections alone (ISSUES D4).
   classification_as_pulled = "classification_as_pulled",
   major_code             = "primary_major_code",
   is_pre_major           = "is_pre_major",
@@ -192,7 +192,7 @@ attach_student_descriptions <- function(rows, student_terms, cols) {
   source <- student_terms[c("student_id", "term", unname(term_cols))]
   # A classification is what a page shows: a first term at the level is its
   # own group, "New students", and an unknown start is "Not known", never
-  # a blank group (shown_classification(), ISSUES I92).
+  # a blank group (shown_classification(), ISSUES D4).
   if ("student_classification" %in% cols) {
     source$student_classification <- with_shown_classification(
       student_terms[c("student_classification", "classification_source")])$student_classification

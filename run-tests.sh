@@ -151,14 +151,14 @@ plan_from_changes() {
   local base="" ref candidate files f head work
   # Where this branch left main. The local main of a clone that works in
   # branches and worktrees is rarely pulled, and against a main weeks old the
-  # diff is everyone's work since (ISSUES M78). So ask origin/main as well,
+  # diff is everyone's work since. So ask origin/main as well,
   # as it stood at the last fetch, and take the later of the two.
   #
   # On main itself the local main is HEAD. With an issue in hand that is the
   # point to compare with: what is not committed is the issue, and the day's
   # earlier commits were each checked before they were made. With nothing in
   # hand it made the day's commits no change at all, and the end-of-day run
-  # selected no browser suite (ISSUES M110): there the diff is the one with
+  # selected no browser suite: there the diff is the one with
   # origin/main, which is what the push will deploy.
   head="$(git rev-parse HEAD 2>/dev/null || true)"
   work="$({ git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard; } | sed '/^$/d')"
@@ -189,7 +189,7 @@ plan_from_changes() {
   fi
 
   # A file the projection model is hashed from: the deploy after the merge
-  # rebuilds both bundles, which nothing said until it had (ISSUES M77).
+  # rebuilds both bundles, which nothing said until it had (ISSUES U33).
   local model_source
   if ! model_source="$(printf '%s\n' "$files" | bash scripts/projection-model-source.sh --touched)"; then
     echo "  could not read the projection model-source list (scripts/projection-model-source.sh)" >&2
@@ -245,7 +245,7 @@ plan_from_changes() {
   if [ -n "$model_source" ]; then
     echo "  => projection model source is in this diff: $(printf '%s' "$model_source" | tr '\n' ' ')"
     echo "     Merged, it makes the next deploy rebuild both projection bundles: about 45"
-    echo "     minutes of a deploy step that is stopped at 60 (ISSUES M77, I6). If no"
+    echo "     minutes of a deploy step that is stopped at 60 (ISSUES U33). If no"
     echo "     projection reads the change, it belongs in a file that is not on the list"
     echo "     (bash scripts/projection-model-source.sh prints it). If the model did"
     echo "     change, say so in the pull request and merge it by itself."
@@ -328,7 +328,7 @@ plan_from_changes() {
 #
 # A change to a page selected reports-smoke alone, and the page's own suites
 # ran only when someone remembered them: three of Course Dynamics' failed for
-# two days before anyone ran one (ISSUES I111, M88). scripts/suite-reach.R
+# two days before anyone ran one. scripts/suite-reach.R
 # reads which suites a change to the rendered surface reaches (its header says
 # how): the page's own, and through a shared helper the suites of the pages
 # that use it. Past a dozen suites, the suites that visit many pages stand in
@@ -795,7 +795,7 @@ if [ "$E2E" -eq 1 ]; then
   # A process just started is a different thing to test from one in use. R
   # compiles a function as it is first used, and a session's set-up arrives on
   # its own schedule, so a change to how the app or a session starts shows in a
-  # new process's first sessions and nowhere else (ISSUES I81, I85). Every
+  # new process's first sessions and nowhere else. Every
   # other browser run reuses a process already in use; only a deploy met a new
   # one. --fresh restarts whichever container answers on the app's port, which
   # serves the institutional stack, the synthetic one and a one-off test
@@ -859,7 +859,7 @@ if [ "$E2E" -eq 1 ]; then
   # again, so every open session is dropped and the page reloads under whatever
   # was waiting; the container restarts; the disk fills, and Docker answers
   # with input/output errors and the app with 500. Each has been read as a
-  # broken page for an afternoon (docs/developers/e2e-testing.md; ISSUES M73).
+  # broken page for an afternoon (docs/developers/e2e-testing.md).
   # So the runner notes what the container looked like before the suites and,
   # after a failed stage, says what changed. It explains a failure; it never
   # turns one into a pass, and it never retries.

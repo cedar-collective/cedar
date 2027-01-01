@@ -88,7 +88,7 @@ jobs:
   # Which files of the proposed merge are projection model source. An edit to
   # one, a comment included, makes the deploy after the merge rebuild both
   # projection bundles, and nothing said so until the deploy had run 45
-  # minutes (ISSUES M77). The job after this one carries the answer in its
+  # minutes (ISSUES U33). The job after this one carries the answer in its
   # name, so the list of checks shows it to whoever is about to merge.
   model-source:
     name: Projection model source in the diff
@@ -138,7 +138,7 @@ jobs:
             echo
             echo "Projection model source in the diff: \`${TOUCHED% }\`"
             echo
-            echo "That is about 45 minutes of a deploy step that is stopped at 60 (ISSUES M77, I6)."
+            echo "That is about 45 minutes of a deploy step that is stopped at 60 (ISSUES U33)."
             echo "If no projection reads the change, it belongs in a file that is not on the list"
             echo "(\`bash scripts/projection-model-source.sh\` prints it). If the model did change,"
             echo "merge this pull request by itself and let its deploy finish."

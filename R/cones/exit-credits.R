@@ -31,7 +31,7 @@
 #                 credits were not yet in it and the class list's completed
 #                 credits for that term are added (`credits_basis = "recorded
 #                 + last term"`). A pull after the grades posted already holds
-#                 them, even before the next term begins (ISSUES I108: on real
+#                 them, even before the next term begins (on real
 #                 data every stamp fell before the term's end or two weeks and
 #                 more after it, and the late ones held the term). `inst_gpa`,
 #                 `overall_credits_attempted` and `inst_credits_earned` (the
@@ -215,7 +215,7 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
     mutate(
       # The record predates the last term's grades: its own credits were not
       # in the stamp yet. A stamp after the grades posted already holds them,
-      # even when the next term has not begun (I108). An unknown end is not a
+      # even when the next term has not begun. An unknown end is not a
       # reason to add them.
       early = !is.na(as_of) & !is.na(term_end) & as.Date(as_of) < term_end + grades_post_days,
       credits = recorded + if_else(early, coalesce(as.numeric(completed_unm_credits), 0), 0),

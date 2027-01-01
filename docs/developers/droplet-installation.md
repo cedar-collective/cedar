@@ -161,7 +161,7 @@ Add the refresh to the server's crontab, keeping its term window current
 Keep `--hard-restart` on a scheduled job. Without it the script touches
 `restart.txt`: Shiny Server starts a new R process for new sessions and, with
 `app_idle_timeout 0`, never ends the old one, which holds its memory (over a
-gigabyte, and more in swap) until the container next restarts (ISSUES M69).
+gigabyte, and more in swap) until the container next restarts.
 The hard restart ends every open session, so schedule it for when nobody is
 reading.
 

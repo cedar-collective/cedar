@@ -34,7 +34,7 @@ test_that("parse-data.R fails closed when a data file is not saved", {
   expect_true(grepl('stop\\("\\[parse-data.R\\] ERROR: File was not saved:', parser))
   expect_true(grepl('stop\\("\\[parse-data.R\\] ERROR during save:', parser))
   expect_true(grepl("Could not write parse-data summary log", parser, fixed = TRUE))
-  # A report named with -r and no file stops the parse (ISSUES.md I33).
+  # A report named with -r and no file stops the parse.
   expect_true(grepl('"ERROR: No .xlsx file for requested report(s): "', parser, fixed = TRUE))
   expect_true(grepl("require_files = reports_named", parser, fixed = TRUE))
 })
@@ -70,7 +70,7 @@ test_that("morning projection builds are gated and use a writable publisher moun
   expect_false(any(startsWith(exercise(success = FALSE), "RUN:")))
   # The publisher service owns the only writable output/. The app service with a
   # CLI --volume looks writable here but is not: Compose keeps the app's
-  # read-only mount, and the build failed every morning (ISSUES.md I19).
+  # read-only mount, and the build failed every morning.
   commands <- exercise()
   expect_true("RUN:cedar-projections" %in% commands)
   expect_false("RUN:cedar-shiny" %in% commands)
@@ -82,7 +82,7 @@ test_that("morning projection builds are gated and use a writable publisher moun
 })
 
 
-# ISSUES.md I33: mrgather exited 0 after a MyReports login timeout (Oct 20) and
+# Mrgather exited 0 after a MyReports login timeout (Oct 20) and
 # after crashing before the class list and applicants (Oct 23); parse found no
 # file, and the transform republished tables from older raw exports.
 test_that("a fetch that produces no file from today fails, so nothing is republished", {
@@ -107,7 +107,7 @@ test_that("a fetch that produces no file from today fails, so nothing is republi
   expect_equal(fetched$tables, "--tables students,sections")
 })
 
-# ISSUES.md I33, I43: one missing report failed the whole fetch step, so a run
+# One missing report failed the whole fetch step, so a run
 # that downloaded everything but one report published nothing: three mornings
 # running in October, and every morning from Oct 28 to Nov 3.
 test_that("a report that arrived is still refreshed when another did not", {
@@ -148,7 +148,7 @@ test_that("a report that arrived is still refreshed when another did not", {
   }
 })
 
-# ISSUES.md I32: mrgather waits for ever at a 2FA prompt nobody can answer (the
+# Mrgather waits for ever at a 2FA prompt nobody can answer (the
 # 2026-10-11 cron run sat there 12 days), and the fetch had no time limit.
 test_that("a fetch nobody can answer, or one that overruns, is stopped and its container removed", {
   asked <- run_fetch_step(
@@ -176,7 +176,7 @@ test_that("a fetch nobody can answer, or one that overruns, is stopped and its c
 })
 
 
-# ISSUES.md M66: every fetch signs in through one saved browser profile, whose
+# Every fetch signs in through one saved browser profile, whose
 # lock mrgather clears as it starts, and writes to one folder.
 test_that("a fetch is not started while another is running", {
   blocked <- run_fetch_step(running = "cedar-mrgather-fetch-4242")
@@ -199,7 +199,7 @@ test_that("a fetch is not started while another is running", {
 })
 
 
-# ISSUES.md I43: the cron names no reports, and the default asked for the
+# The cron names no reports, and the default asked for the
 # applicants report, which production mrgather never fetches. Under the check
 # above, every scheduled refresh failed from 2026-10-24 and kept the old tables.
 # The default is now the registry's daily reports: a report production mrgather
@@ -216,7 +216,7 @@ test_that("the scheduled refresh's default reports leave out the ones only fetch
 })
 
 # The reports are listed twice, once for R and once for the shell. They
-# drifted when the shell's copy was typed by hand (ISSUES.md I2: three of five
+# drifted when the shell's copy was typed by hand (three of five
 # skip checks could never fire), so the two lists are held to each other.
 test_that("the shell scripts' report registry and the parser's report specs agree", {
   specs <- load_report_specs()$report_specs
@@ -266,7 +266,7 @@ test_that("the transform is told its stages however many reports arrived", {
 })
 
 
-# ISSUES.md I133: a scheduled restart cut the refresh while the transform was
+# A scheduled restart cut the refresh while the transform was
 # rebuilding the tables inside the app's container, and the site stopped on a
 # new class list beside yesterday's measure tables.
 test_that("a restart waits for a refresh that is running, and is not done if the refresh outlasts the limit", {

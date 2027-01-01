@@ -532,7 +532,7 @@ build_counting_rules <- function(files, programs, sections, students, student_te
   # By course: the list names codes, the loaded sections are keyed on the course.
   excluded <- sections[sections$subject_course %in% excluded_course_ids(sections), ]
 
-  # Student-terms in the class lists with no program record (ISSUES.md I20),
+  # Student-terms in the class lists with no program record (ISSUES D5),
   # by home campus: the student-term table's, since the loaded class list
   # carries no student description (ADR-001 step 5).
   st <- student_terms[student_terms$class_list_rows > 0L, c("student_id", "term", "student_campus", "declared")]
@@ -547,7 +547,7 @@ build_counting_rules <- function(files, programs, sections, students, student_te
              "Program names to codes"),
     what = c(
       "A concentration has no code in Banner's report, so it counts with the department of the student's primary major that term.",
-      "A program code with no programs.csv row is a pre-major when Banner's name for it begins \"Pre-\", and is stored without the \"Pre-\". A row in programs.csv states the flag instead. A concentration is never a pre-major and keeps its name (ISSUES.md I21); tables built before that fix still show concentrations here.",
+      "A program code with no programs.csv row is a pre-major when Banner's name for it begins \"Pre-\", and is stored without the \"Pre-\". A row in programs.csv states the flag instead. A concentration is never a pre-major and keeps its name; tables built before that fix still show concentrations here.",
       "PHRD was undergraduate pre-pharmacy before Fall 2025; undergraduate PHRD rows are pre-majors whatever programs.csv says.",
       "A code with no confirmed row has no department, and reports the college Banner gives it, labelled college_basis = \"banner\".",
       sprintf("A course's level is read from the first digit of its number: %s. subjects.csv rows with in_level apply at one level only.",
@@ -586,7 +586,7 @@ build_counting_rules <- function(files, programs, sections, students, student_te
               n(nrow(xl_groups)), n(sum(xl_groups$n_depts > 1)), n(partners)),
       sprintf("%s courses on the list; %s sections in the loaded data.",
               n(length(excluded_courses)), n(nrow(excluded))),
-      sprintf("%s of %s student-terms (%s): %s at Albuquerque, %s at the branch campuses (ISSUES.md I20).",
+      sprintf("%s of %s student-terms (%s): %s at Albuquerque, %s at the branch campuses (ISSUES D5).",
               n(sum(!has_program)), n(nrow(st)), pct(sum(!has_program), nrow(st)),
               pct(sum(!has_program & main), sum(main)), pct(sum(!has_program & branch), sum(branch))),
       sprintf("%s home-campus names in program records; %s campus codes on the student-term table.",
@@ -601,7 +601,7 @@ build_counting_rules <- function(files, programs, sections, students, student_te
       "institution/<id>/course_levels.csv (COURSE_LEVEL_BY_LEADING_DIGIT, R/lists/course_numbering.R)",
       "keep_home_sections(), R/trunk/filter.R; transform_sections()",
       "institution/<id>/excluded_courses.csv (excluded_courses, R/lists/excluded_courses.R)",
-      "the source exports (mrgather); ISSUES.md I18, I20",
+      "the source exports (mrgather); ISSUES D6, D5",
       "institution/<id>/campuses.csv (R/lists/campuses.R)",
       "institution/<id>/program_names.csv (major_name_to_major_code, R/lists/mappings.R)"))
 }

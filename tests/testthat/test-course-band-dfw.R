@@ -68,7 +68,7 @@ test_that("get_course_band_dfw() stops without its edge, its columns or a known 
                "no graded attempt")
 })
 
-# ISSUES M67: the Retention page's section read every student in a course,
+# The Retention page's section read every student in a course,
 # whatever level the page was set to, and read the page's home-campus control
 # as the campus that taught the course.
 test_that("BD02: the students read are those of the level and home campus asked for", {

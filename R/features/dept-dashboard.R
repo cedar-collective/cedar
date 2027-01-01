@@ -1155,7 +1155,7 @@ diagnose_new_this_term <- function(course_history, current_term) {
 #'   major code through `name_program_codes()`.
 #' @param student_terms The `cedar_student_terms` table: each seat's major
 #'   (the primary major) and class standing are the student-term's, never the
-#'   class list's (ADR-001 step 5; ISSUES.md I47).
+#'   class list's (ADR-001 step 5).
 plot_dept_student_donuts <- function(cedar_registrations, cedar_sections, dept_code,
                                      current_term, n_years = 5, campus = NULL, dims,
                                      student_terms) {

@@ -320,7 +320,7 @@ if (length(file_list) == 0) {
 
 # A report named on the command line is one the caller says has a file. With
 # none, stop before parsing anything: reporting success here let the transform
-# republish a table from an older export as today's (ISSUES.md I33). A run
+# republish a table from an older export as today's. A run
 # that names no report looks for all of them and parses what it finds.
 if (isTRUE(require_files)) {
   known <- intersect(unlist(report_list), names(report_specs))
@@ -441,7 +441,7 @@ for (report in report_list) {
     message("Using xlsx2csv at: ", xlsx2csv_cmd)
 
     # Run the conversion: the whole sheet, or an error. A converter that stops
-    # part-way leaves a shorter file that reads as a smaller report (I79).
+    # part-way leaves a shorter file that reads as a smaller report.
     tryCatch({
       convert_report_export(xlsx_file, csv_file, xlsx2csv_cmd)
 
@@ -464,7 +464,7 @@ for (report in report_list) {
     # another produces two different strings (leading zeros survive one and not
     # the other), two different MD5s, and rows for the same person that can never
     # join. That is exactly how academic_studies and degrees ended up split at
-    # 202480 — see ISSUES.md I1. Pinning the type here is what stops it recurring.
+    # 202480. Pinning the type here is what stops it recurring.
     id_cols <- report_spec$ID_col
     # An export with a title above its table has its column names further down.
     skip_lines <- 0L
@@ -475,7 +475,7 @@ for (report in report_list) {
     }
     # The CSV is the export unhashed, names and all: it goes the moment it has
     # been read, whether or not the read worked. Until 2026-11-22 it was left
-    # beside the hashed file after every parse (ISSUES.md I77).
+    # beside the hashed file after every parse.
     # read_report_export() stops when the read does not reach the end of the
     # file: fread() alone returns the rows above the line it stopped on.
     new_data <- tryCatch(

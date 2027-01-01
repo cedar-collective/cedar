@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 // The app's data directory (CEDAR_DATA_DIR), which holds the catalog store and
-// archive (ISSUES I101): from the environment, else from ./.env.
+// archive: from the environment, else from ./.env.
 export function cedarDataDir() {
   let dir = process.env.CEDAR_DATA_DIR;
   if (!dir && fs.existsSync('.env')) {
@@ -159,7 +159,7 @@ export async function connect(page, opts = {}) {
     await page.evaluateOnNewDocument(() => {
       window.__cedarStartCycles = 0;
       // Every busy state begun, so runAndWait() can tell the server has
-      // started on a click (ISSUES I106).
+      // started on a click.
       window.__cedarBusyStarts = 0;
       // Milliseconds from the navigation: the websocket open, the server's
       // first sign of work, and the end of the first cycle.
@@ -211,7 +211,7 @@ export async function connect(page, opts = {}) {
   // until that is done: measured 2026-11-25, the session after the warm-up
   // connected at 0.5 s, went busy at 3.7 s and had its course picker's choices
   // at 5.7 s, so "connected, then quiet for 600 ms" passed at 3.6 s and the
-  // picker's set-up emptied a course the test had already set (ISSUES I85).
+  // picker's set-up emptied a course the test had already set.
   // Wait for the first busy-to-idle cycle, which is the server running the
   // session's start; then the floor, because Shiny reports idle between flushes.
   const started = await waitFor(page, () => window.__cedarStartCycles > 0, { timeout, interval: 100 });
@@ -260,7 +260,7 @@ export function sessionStart(page) {
 // of one process differ by a second and a half among themselves. What it can
 // do is put the numbers beside the last run on other code, so a start that got
 // slower is on the screen while the change is still in hand, and not first
-// seen by a reader after a deploy (ISSUES I81).
+// seen by a reader after a deploy.
 //
 // A record is one run: { at, code, started: [...], began: [...] }, seconds per
 // session. `code` is the checkout's commit, with "+changes" when the tree had
@@ -492,7 +492,7 @@ export async function waitForIdle(page, { timeout = 180000, quiet = 600 } = {}) 
 // until that work ends: up to 23 seconds measured on this app, with the page
 // quiet all along. Waiting a beat and then for idle returned before the server
 // had read the click, and the test read the page as it was before: no report
-// tabs, a subtab not yet switched (ISSUES I106). So this waits for a busy
+// tabs, a subtab not yet switched. So this waits for a busy
 // state begun after the click, then for idle. Every button here runs an
 // observer on the server, and one that never makes the page busy is an error.
 export async function runAndWait(page, buttonId, opts = {}) {
@@ -578,7 +578,7 @@ export function readReactable(page, outputId, { limit = 30 } = {}) {
     const root = document.getElementById(id);
     if (!root) return { error: `no #${id}` };
     // A table under a chart sits in a closed fold, where innerText reads
-    // every cell as empty though the rows are there (I127). Open each closed
+    // every cell as empty though the rows are there. Open each closed
     // fold around it while reading, and close it again, so the page is left
     // as the reader would find it.
     const opened = [];
@@ -614,7 +614,7 @@ export function readBands(page, outputId) {
     const root = document.getElementById(id);
     const groupRow = root ? [...root.querySelectorAll('.rt-thead > .rt-tr-group-header > .rt-th')] : [];
     if (!groupRow.length) return null;
-    // In a closed fold a heading's innerText reads empty (I127): open each
+    // In a closed fold a heading's innerText reads empty: open each
     // closed fold around the table while reading, as readReactable() does.
     const opened = [];
     for (let d = root.closest('details'); d; d = d.parentElement?.closest('details')) {

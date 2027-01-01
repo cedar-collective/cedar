@@ -27,7 +27,7 @@ test_that("every code gets one course_id, following confirmed successions step b
   expect_false(codes$in_sections[codes$subject_course == "SOCI 2120"])
   expect_true(codes$in_class_lists[codes$subject_course == "SOCI 2120"])
   # SOC 371's class list already read SOCI 371, so that code is on both tables
-  # from Spring 2020 while the schedule's SOC 371 is sections-only (I45).
+  # from Spring 2020 while the schedule's SOC 371 is sections-only.
   expect_false(codes$in_class_lists[codes$subject_course == "SOC 371"])
   expect_equal(codes$first_term[codes$subject_course == "SOCI 371"], 202010L)
 })
@@ -45,7 +45,7 @@ test_that("a course's row spans every code it has carried", {
   expect_equal(c(sp$first_term, sp$last_term), c(202010L, 202110L))
   expect_equal(sp$course_title, "Social Problems")
   expect_equal(c(sp$subject, sp$course_number, sp$level), c("SOCI", "2315", "lower"))
-  # SOCI 371's history begins where SOC 371's did (I45).
+  # SOCI 371's history begins where SOC 371's did.
   expect_equal(courses$first_term[courses$course_id == "SOCI 371"], 202010L)
   expect_equal(courses$former_codes[courses$course_id == "SOCI 371"], "SOC 371")
   # One code, one course: nothing to list.

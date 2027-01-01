@@ -16,8 +16,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   # The repository the files below are loaded from, recorded for anything that
   # must find institution/<id>/ while they load. A global cedar_base_dir can
   # name a different place: production's config.R holds the host path, and the
-  # deploy's rebuild ran inside the container, where it does not exist
-  # (ISSUES.md I14). Recorded only once the directory is known to hold R/:
+  # deploy's rebuild ran inside the container, where it does not exist.
+  # Recorded only once the directory is known to hold R/:
   # a refused path must leave the record as it was, or every later default
   # read of the mapping files resolves against a directory that is not there.
   if (!dir.exists(file.path(cedar_base_dir, "R"))) {
@@ -41,7 +41,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/excluded_courses.R")
   source_file("lists/gen_ed_courses.R")
   source_file("lists/grades.R")
-  source_file("lists/earned_credit.R")      # the grades that earn a course's credits (I107)
+  source_file("lists/earned_credit.R")      # the grades that earn a course's credits
   source_file("lists/grade_bands.R")        # letter bands of an earlier grade (Later Course)
   source_file("lists/subj_dept_map.R")      # college → dept → subject hierarchy
   source_file("lists/catalog_lookups.R")   # runtime lookup vectors from the mapping files

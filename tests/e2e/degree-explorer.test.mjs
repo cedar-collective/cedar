@@ -114,7 +114,7 @@ const checkAnthropologyCoverage = async () => {
   // Reset placement so this scenario matches the source-linked default
   // example: five unfilled three-credit areas (Communication, Mathematics and
   // Statistics, Humanities, Second Language, Arts and Design; Anthropology names
-  // no math course, I97), other space stays elective.
+  // no math course), other space stays elective.
   await choose('degree_explorer-dx_math_start', 'calculus');
   await choose('degree_explorer-dx_english_start', 'composition');
   await choose('degree_explorer-dx_start_season', 'fall');
@@ -126,7 +126,7 @@ const checkAnthropologyCoverage = async () => {
           : el.dataset.allowancePhase === 'advanced' ? 'upper level may count' : 'Gen Ed not required'))),
     'Anthropology identifies five Gen Ed areas; other cards are elective/minor space, upper level later');
   // The college's 48 upper-level credits: 21 in the courses shown, the other
-  // 27 on the latest elective cards, which say so (I123).
+  // 27 on the latest elective cards, which say so.
   const upperCards = await page.$$eval('[data-purpose="elective"][data-upper-level="true"]', els =>
     els.map(el => ({ node: el.dataset.node, credits: Number(el.dataset.credits), semester: Number(el.dataset.semester),
       phase: el.dataset.allowancePhase })));
@@ -594,7 +594,7 @@ const checkDegreeExplorer = async () => {
       check(await page.$$('[data-node="calc1"]').then(els => els.length === 0) &&
         await semester('math1350') === 2, `${id} shows Intermediate Algebra then statistics without a calculus chain`);
     } else if (id !== 'physics-bs-2026') {
-      // A program that names no math course plans only the preparation (I97).
+      // A program that names no math course plans only the preparation.
       check(await page.$$('[data-node="math1350"], [data-node="calc1"], [data-node="math1220"]').then(els => els.length === 0),
         `${id} shows Intermediate Algebra as preparation and no example math course`);
     } else {
@@ -630,7 +630,7 @@ const checkDegreeExplorer = async () => {
       await (await page.$(MODAL)).screenshot({ path: '/tmp/cedar-degree-history-condition-popup.png' });
     }
     if (id === 'philosophy-ba-2026') {
-      // ISSUES I64: every 400-level elective waits for the senior-level semester.
+      // Every 400-level elective waits for the senior-level semester.
       check(await page.$$eval('[data-node^="elective_count_400_"]', els => els.length === 2 &&
         els.every(el => Number(el.dataset.semester) >= 6 && el.dataset.courseLevel === 'upper')),
         'the two 400-level Philosophy electives start in semester 6 or later');
@@ -698,7 +698,7 @@ const checkDegreeExplorer = async () => {
   await choose('degree_explorer-dx_math_start', 'algebra');
   await choose('degree_explorer-dx_catalog_id', 'history-ba-2026');
   // History names no math course: no math tile, a Mathematics and Statistics
-  // Gen Ed card, and a sentence that says so (I97).
+  // Gen Ed card, and a sentence that says so.
   check(await page.$$('[data-node="math1350"], [data-node="math1215"], [data-node="calc1"]').then(els => els.length === 0) &&
     await page.$$('[data-purpose="gen_ed"][data-gen-ed-area="II"]').then(els => els.length === 1) &&
     await page.evaluate(() => document.body.innerText.includes('This math starting point adds no math course to the plan.')) &&
@@ -809,7 +809,7 @@ const checkDegreeExplorer = async () => {
   await connect(page, { search: 'tab=degree-explorer&catalog_id=business-bba-2026&math_start=algebra&english_start=stretch' });
   await waitForSelector(page, '[data-roadmap][data-ready][data-catalog="business-bba-2026"][data-math-start="algebra"][data-english-start="stretch"]');
   // The compiled board does not yet hold its writing choice behind Composition
-  // II (ISSUES I67); the link's own restoration is what is checked here.
+  // II (ISSUES D17); the link's own restoration is what is checked here.
   check(await semester('math1350') === 1 && await semester('engl2') === 3 &&
     await page.$eval('[data-roadmap]', el => el.dataset.englishStart === 'stretch' && el.dataset.mathStart === 'algebra'),
     'a new-program deep link restores its statistics route and the English stretch sequence');

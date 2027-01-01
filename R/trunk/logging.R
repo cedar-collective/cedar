@@ -347,7 +347,7 @@ with_timing_log_lock <- function(path, action, timeout_sec = 2) {
 # Append one timing row, and never lose it to a busy lock. A report must not
 # hold a user's session for a telemetry write, so the wait for the lock stays
 # short; a row that cannot take it in time used to be dropped with a console
-# message, eight workers writing seven rows (ISSUES.md I8). It is now kept as
+# message, eight workers writing seven rows. It is now kept as
 # its own file in `<log>.pending/`, written whole under a temporary name and
 # renamed, so a file seen there is complete. Whoever next holds the lock (the
 # next row from any worker, or the next start) appends the pending rows and

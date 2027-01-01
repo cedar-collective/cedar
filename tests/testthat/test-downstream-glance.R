@@ -95,7 +95,7 @@ test_that("against non-takers reads each semester's return finding and its verdi
   })
 })
 
-test_that("against non-takers names the students its run covers (M94)", {
+test_that("against non-takers names the students its run covers", {
   build <- function(...) build_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
                                                        ss_opt(course = "HIST 101", min_term_n = 1L, ...))
   scope <- function(similar) downstream_glance(similar = similar)[[2]]$scope

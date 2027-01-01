@@ -30,7 +30,7 @@ Test 1 compares a 2025-02/03 pull against the 2026-03 full historical re-pull on
 | `Semester Credits Earned` | 99.97% | 98.05% | **safe** |
 | `Total Credits` | 99.92% | 98.54% | **safe** — per-term load, *not* a running total |
 | `Semester GPA` | 99.98% | 98.16% | **safe** |
-| `Student Classification` | 99.82% | 74.00%, never regresses (n=30,098) | **safe** on one footing: a term counts its own credits once its grades post ([I92](../../ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)), and `cedar_student_terms` reads every term at its start |
+| `Student Classification` | 99.82% | 74.00%, never regresses (n=30,098) | **safe** on one footing: a term counts its own credits once its grades post ([ISSUES D4](../../ISSUES.md)), and `cedar_student_terms` reads every term at its start |
 | `Student Level` | 100.00% | — | **safe** |
 | `Academic Standing` | 100.00% | 7.40% | safe; genuinely rarely changes |
 | `Major` / program | 80.6% raw, **99.2%** after normalising the `Pre-` prefix | — | **safe** with caveat |
@@ -55,7 +55,7 @@ The canonical illustration, one student's entire history as returned by the **si
 
 A freshman with 129 earned credits. The per-term columns are right; the cumulative columns are that student's 2026 totals printed six times.
 
-**A term's `student_classification` counts its own credits once its grades post, in both reports** ([ISSUES I92](../../ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)). The registrar's system classifies on the hours a student has earned through the term, as far as its grades had posted at the pull, so a term pulled after its grades says where each student stood at its end, and a term pulled before them, or while it runs, where they stood at its start: a step lower. Every past term's academic-studies rows were pulled after their grades except Summer and Fall 2025's; the term in progress never is. `cedar_student_terms$student_classification` puts every term on one footing, where the student stood when it began: the end of their previous term at the same level, read from a report pulled after that term's grades. A first term at the level has none (`classification_source` says why), and the report's value stays beside it as `classification_as_pulled`. A class list pulled late shows the same thing further on. The class list prints each student's classification *as of the pull* on every row of the term: Fall 2025's retained list, pulled 2026-03-07, puts 535 of ENGL 1120's 1,543 registered student-terms (35%) one or two steps ahead of what academic studies recorded for Fall 2025, never behind (ISSUES.md I47). `classification_as_pulled` takes academic studies' value and flags the disagreement (`description_conflict`); read a term's classification off the table's `student_classification`, never off a report row.
+**A term's `student_classification` counts its own credits once its grades post, in both reports** ([ISSUES D4](../../ISSUES.md)). The registrar's system classifies on the hours a student has earned through the term, as far as its grades had posted at the pull, so a term pulled after its grades says where each student stood at its end, and a term pulled before them, or while it runs, where they stood at its start: a step lower. Every past term's academic-studies rows were pulled after their grades except Summer and Fall 2025's; the term in progress never is. `cedar_student_terms$student_classification` puts every term on one footing, where the student stood when it began: the end of their previous term at the same level, read from a report pulled after that term's grades. A first term at the level has none (`classification_source` says why), and the report's value stays beside it as `classification_as_pulled`. A class list pulled late shows the same thing further on. The class list prints each student's classification *as of the pull* on every row of the term: Fall 2025's retained list, pulled 2026-03-07, puts 535 of ENGL 1120's 1,543 registered student-terms (35%) one or two steps ahead of what academic studies recorded for Fall 2025, never behind. `classification_as_pulled` takes academic studies' value and flags the disagreement (`description_conflict`); read a term's classification off the table's `student_classification`, never off a report row.
 
 ### What this permits and forbids
 
@@ -92,7 +92,7 @@ It may still be displayed as a current-state description, provided the page says
 so. Putting one in a balance table is the error; putting one in a profile beside
 a clear label is not.
 
-- **`student_classification`** — per-term: on `cedar_student_terms`, where the student stood when the term began, read from the end of the term before (a report row counts the term's own credits once its grades post, I92), monotone in 100% of 30,098 students with 3+ classified terms, and transfer-aware because Banner classifies on total earned hours. The honest answer to "where in the degree". Caveat: 33 distinct values; professional ladders (`Nursing, Lvl I–V`, `Law, 3rd Yr`, the `Graduate,` family) do not map onto Freshman/Sophomore/Junior/Senior and are dropped by a naive four-way mapping.
+- **`student_classification`** — per-term: on `cedar_student_terms`, where the student stood when the term began, read from the end of the term before (a report row counts the term's own credits once its grades post, ISSUES D4), monotone in 100% of 30,098 students with 3+ classified terms, and transfer-aware because Banner classifies on total earned hours. The honest answer to "where in the degree". Caveat: 33 distinct values; professional ladders (`Nursing, Lvl I–V`, `Law, 3rd Yr`, the `Graduate,` family) do not map onto Freshman/Sophomore/Junior/Senior and are dropped by a naive four-way mapping.
 
 `relative_term` (terms enrolled) needs no credit data at all and stays populated to the tail, but measures time at UNM rather than degree progress, and normally requires an `opt$start_classification` filter against left truncation — unnecessary for a cohort *defined* as starting inside the window, e.g. `get_gen_ed_grad_cohort()`.
 
@@ -123,8 +123,7 @@ the class list) and `inst_gpa` may be read as what the student left with. The co
   credits for that term are added and the row says so (`credits_basis`). A
   pull after the grades posted holds them, even when the next term has not
   begun: the rule once read the next term's start instead, and counted the
-  term twice for spring leavers pulled in early summer ([ISSUES
-  I108](../../ISSUES.md)). On real data every stamp fell before its term's
+  term twice for spring leavers pulled in early summer. On real data every stamp fell before its term's
   end or two weeks and more after it.
 - **The page says what it is**: the credits on record when the student
   stopped, not a per-term measurement.
@@ -203,15 +202,15 @@ predates the data window. `attach_credit_position()` joins it onto any event tab
 another level carry that level's own totals: a graduate pull's two totals are usually equal. Read
 together, a student who went on to graduate study had their undergraduate pair outvoted and read as
 bringing nothing: 12.6% of bachelor's graduates read more than 3 credits off, and graduates with 25
-or more later graduate credits read a median of 0 against 21.5 ([ISSUES I125](../../ISSUES.md)).
+or more later graduate credits read a median of 0 against 21.5.
 
 **These are attempted credits.** A failed or withdrawn course counts, here and elsewhere. That is
 the right figure for the attempted-credit ceiling and the wrong one to set against a degree's
 credits or against classification, which the registrar sets on earned hours: on attempted credits
-27% of Fall 2025's juniors read 90 or more, on earned credits 7%
-([ISSUES I91](../../ISSUES.md)). `opt$earned = TRUE` adds the earned position on the same rows:
+27% of Fall 2025's juniors read 90 or more, on earned credits 7%.
+`opt$earned = TRUE` adds the earned position on the same rows:
 `unm_earned_entering` / `unm_earned_after` (credits earned here with any grade that earns credit,
-C- to D- included, from `cumulative_completed_unm_credits`; [ISSUES I107](../../ISSUES.md)), `transfer_earned` (`overall_credits_earned -
+C- to D- included, from `cumulative_completed_unm_credits`), `transfer_earned` (`overall_credits_earned -
 inst_credits_earned`, recovered the same way), `transfer_earned_known` and `total_earned_entering` /
 `total_earned_after`. The earned pair is as stable as the attempted one (measured 2026-11-26 over
 81,179 students: one gap on every row for 90.9%, against 91.1%) and is present wherever the
@@ -242,7 +241,7 @@ class lists hold at that level. This is a check that the class lists hold the wh
 per-term claim: the stamped total is compared once with a whole-record total and never placed on a
 term. It set aside 4.8% of the students the window rule read as whole; more than 18 credits were
 missing for 27% of the readable students first seen in Spring 2020 and 2.1% of those first seen in
-Fall 2025 ([ISSUES I126](../../ISSUES.md)).
+Fall 2025.
 
 Any surface placing students on a credit axis must drop `timeline_valid == FALSE` rows (failing
 closed on NA) and **say how many it dropped**. `get_course_timing()` does this for all three credit
@@ -253,7 +252,7 @@ for **63.9%** of students with 3+ terms, so it is a genuine per-term field by th
 test and needs no cohort restriction. It is the default x-axis in Pathways → Course Timing for that
 reason. Prefer it unless the question is specifically about credit progress.
 
-**A term counts its own credits once its grades post** ([ISSUES I92](../../ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)): a report row
+**A term counts its own credits once its grades post** ([ISSUES D4](../../ISSUES.md)): a report row
 pulled after the term's grades places each student where they stood at its end, one pulled before
 them (Summer and Fall 2025's academic studies, the term in progress) at its start, a step lower.
 `cedar_student_terms` reads every term at its start, from the end of the student's previous term

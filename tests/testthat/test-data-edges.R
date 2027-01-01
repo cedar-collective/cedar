@@ -281,7 +281,7 @@ test_that("in-progress terms fail loudly without edges", {
 
 test_that("a term is in progress after the graded edge, whether or not its registration has settled", {
   # DS01: graded through Summer 2022, settled through Fall 2022, enrolled to
-  # Spring 2023. Fall 2022 is settled and not graded: in progress (I58).
+  # Spring 2023. Fall 2022 is settled and not graded: in progress.
   terms <- c(202260L, 202280L, 202310L, 202380L)
   expect_equal(cedar_term_in_progress(terms, ds01_edges), c(FALSE, TRUE, TRUE, FALSE))
   # Graded as far as settled (MC02): only the newer term is in progress.
@@ -343,7 +343,7 @@ test_that("first day, census and last day come from the term's sections, by the 
   d <- build_cedar_terms(test_students, sections = test_sections, degrees = test_degrees)
   # The fixture stamps census1 = as_of_date + 15 on every section, so one value.
   expect_equal(d$census_date[d$term == 202010L], as.Date("2020-01-28"))
-  # The last day of classes, which get_exit_credits() reads for when grades post (I108).
+  # The last day of classes, which get_exit_credits() reads for when grades post.
   expect_equal(d$end_date[d$term == 202010L], as.Date("2020-05-08"))
   expect_error(build_cedar_terms(test_students, sections = dplyr::select(test_sections, -end_date)), "end_date")
   expect_equal(d$start_date[d$term == 202010L],

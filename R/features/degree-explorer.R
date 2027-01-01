@@ -451,7 +451,7 @@ build_degree_allowance_tiles <- function(view) {
   slots
 }
 
-#' The open cards that must be upper level (ISSUES I123)
+#' The open cards that must be upper level
 #'
 #' The upper-level credits the college asks for beyond the courses shown are
 #' earmarked on whole elective cards from the upper-level stage, latest first,
@@ -473,7 +473,7 @@ degree_upper_level_slots <- function(slots, upper, slot_credits) {
   marked
 }
 
-#' The board's account of the college's upper-level minimum (ISSUES I123)
+#' The board's account of the college's upper-level minimum
 #'
 #' What the courses shown give, what the elective cards marked upper level
 #' hold, and any credits neither covers, which must come from the program's
@@ -717,7 +717,7 @@ build_degree_popup_history <- function(sections, course_terms, edges, catalog, r
     levels <- c("lower", "upper")
   } else {
     # The pool is all undergraduate offerings, not just the Gen Ed subset; a
-    # card marked upper level offers upper-level courses only (I123).
+    # card marked upper level offers upper-level courses only.
     levels <- if (slot$upper_level) "upper" else c("lower", "upper")
     pool <- unique(sections[sections$level %in% levels, "subject_course", drop = FALSE])
     membership <- if (is.null(view$shared)) gen_ed else transform(view$shared$memberships, area_label = paste("Area", area))

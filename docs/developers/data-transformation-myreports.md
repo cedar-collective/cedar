@@ -146,7 +146,7 @@ Then check that the student IDs join. A table hashed any other way matches
 no one. The transform checks programs, degrees, applicants and student-terms
 against the class lists at every run, prints each table's verdict and every
 term under **Student IDs** in its log, and stops on a table that joins in some
-class-list terms and not at all in others (ISSUES I1). A table with no term
+class-list terms and not at all in others. A table with no term
 column, such as holds, is checked by hand:
 
 ```r
@@ -165,8 +165,7 @@ ask for a 2FA code:
 CEDAR_FETCH_TIME_LIMIT=14400 scripts/update-data.sh -s 201980 -e 202680 holds
 ```
 
-A requested report with no file from today fails the fetch
-([ISSUES I43](https://github.com/cedar-collective/cedar/blob/main/ISSUES.md)),
+A requested report with no file from today fails the fetch,
 so the report becomes `daily` (in the spec and the registry, together) only
 once production's mrgather has its handler: merged to mrgather's `main`, which
 deploys it, and fetched once by a scheduled refresh. The refresh log names the
@@ -190,7 +189,7 @@ shape; add it to the join-integrity check if it holds `student_id` and
 2. `parse-data.R` has completed successfully (creates DESRs.qs, class_lists.qs, etc.)
 3. R packages: `tidyverse`, `digest`, `qs2`, `data.table`
 4. Environment variable `CEDAR_STUDENT_SALT` set (for student ID encryption;
-   unset, the transform uses a built-in default: ISSUES I23)
+   unset, the transform uses a built-in default: ISSUES D8)
 
 ### Daily Workflow
 
@@ -227,7 +226,7 @@ The complete transformation logic is in [R/data-parsers/transform-to-cedar.R](ht
   - Includes computed fields: `level`, `term_type`, `gen_ed_area`, `is_lab`
   - `PRIM_INST_ID` → `instructor_id`, md5-hashed as `parse-data.R` hashes the
     class list's (`hash_instructor_id()`, applied to both in the transform),
-    so a section joins it (ISSUES I52).
+    so a section joins it.
 
 **2. class_lists → cedar_registrations**
 - Keeps: 18 of 74 columns

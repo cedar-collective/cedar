@@ -248,8 +248,8 @@ test_that("institution codes stay out of executable platform code", {
   # UNM's campus, college and branch codes belong in R/lists, and platform code
   # may read them through a named constant. It may not contain them: a 16-code
   # F-prefix list hardcoded in transform-to-cedar.R drifted from its counterpart
-  # in R/lists and misclassified 23,272 student-term rows before anyone noticed
-  # (ISSUES.md I9). This is the check that keeps that from recurring.
+  # in R/lists and misclassified 23,272 student-term rows before anyone noticed.
+  # This is the check that keeps that from recurring.
   dirs <- c("../../R/trunk", "../../R/branches", "../../R/cones",
             "../../R/features", "../../R/data-parsers")
   # Branch campus codes and the colleges they roll up to. Deliberately narrow:
@@ -356,7 +356,7 @@ test_that("transformed delivery keys retain campus", {
 test_that("a page says it is working one way: the loading overlay, never withProgress()", {
   # Two loading systems looked like two apps. Slow work runs behind
   # cedar_loading_overlay(), opened by a run button or by
-  # cedar_with_loading(), which always closes it (ISSUES I31).
+  # cedar_with_loading(), which always closes it.
   files <- c(r_files_under("R", "modules"), file.path(cedar_base_dir, c("server.R", "ui.R")))
   measured <- architecture_count_by_file(files, function(file) {
     sum(gregexpr("\\b(withProgress|setProgress|incProgress)\\(", read_code(file), perl = TRUE)[[1]] > 0L)
@@ -452,7 +452,7 @@ test_that("legacy custom test runners stay retired", {
 })
 
 # A test that waits a fixed time passes on a quiet machine and fails on a busy
-# one (ISSUES M74: a lock test held to three seconds), and a browser check
+# one (a lock test held to three seconds), and a browser check
 # that sleeps passes on the previous run's output (docs/developers/
 # e2e-testing.md, rule 1). The counts below are today's, each of them the wait
 # inside a bounded poll: look, wait, look again, give up after a stated number
@@ -497,7 +497,7 @@ test_that("deploy CI invokes the canonical non-browser gate", {
 })
 
 
-# ISSUES.md I5: the section and class-list transforms each had their own level
+# The section and class-list transforms each had their own level
 # rule, and they disagreed -- the DESR rule sent every 4-digit number to
 # "lower". Both must call the one classifier.
 test_that("both transforms derive course level through course_level_from_number", {
@@ -510,7 +510,7 @@ test_that("both transforms derive course level through course_level_from_number"
 })
 
 
-# ---- Ratcheted backlogs: M11 silent fallbacks, M12 global state ----------------
+# ---- Ratcheted backlogs: ISSUES U23 silent fallbacks, global state ----------------
 #
 # These two tests enforce a rule that already exists in AGENTS.md but had no
 # guard: analytical code must not swallow an error into a default, and cones and
@@ -520,7 +520,7 @@ test_that("both transforms derive course level through course_level_from_number"
 # the real backlog and never a stale ceiling. Delete a file's entry when it
 # reaches zero.
 
-test_that("silent error fallbacks do not grow, and the backlog shrinks on record (M11)", {
+test_that("silent error fallbacks do not grow, and the backlog shrinks on record (ISSUES U23)", {
   # AGENTS.md: tryCatch(..., error = function(e) NULL) around a data pipeline
   # is always a bug. Two uses are allowed anywhere: an error shown to the user
   # with showNotification(), and a degenerate statistic returning NA.
@@ -546,7 +546,7 @@ test_that("silent error fallbacks do not grow, and the backlog shrinks on record
   architecture_expect_ratchet(measured, allowance, "silent fallback(s)")
 })
 
-test_that("cones and branches do not read global state (M12)", {
+test_that("cones and branches do not read global state", {
   # AGENTS.md: every table a cone needs is a parameter. No data_objects, no
   # exists("cedar_..."), no get() from the global environment. The two guards
   # that are allowed because they exist for standalone sourcing are
@@ -568,7 +568,7 @@ test_that("cones and branches do not read global state (M12)", {
   architecture_expect_ratchet(measured, integer(0), "global-state read(s)")
 })
 
-test_that("open blue boxes do not grow, and the backlog shrinks on record (M43)", {
+test_that("open blue boxes do not grow, and the backlog shrinks on record (ISSUES E18)", {
   # Blue is for how a number is counted, and that text is collapsed: a
   # section's method slot (dashboard_section(method =), cedar_method_panel())
   # or info_panel(). An open box is for a caveat that changes the reading, and
@@ -597,7 +597,7 @@ test_that("the counters leave out a comment and a stated exception, and count th
   expect_equal(unname(architecture_count_matches(file, latest)), 6L)
 })
 
-test_that("inline styles given a fixed string do not grow, and the backlog shrinks on record (M17)", {
+test_that("inline styles given a fixed string do not grow, and the backlog shrinks on record (ISSUES U19)", {
   # AGENTS.md: shared UI helpers and CSS classes only. A `style =` given a
   # fixed string is a class waiting for a name, and a colour in one does not
   # follow dark mode. A style built from a value (a bar's width) is not
@@ -620,7 +620,7 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
   architecture_expect_ratchet(measured, allowance, "inline style(s) given a fixed string")
 })
 
-test_that("a card is drawn by its helper, never by a page's own classes (M115)", {
+test_that("a card is drawn by its helper, never by a page's own classes", {
   # AGENTS.md: every card comes from its helper in R/modules/ui-helpers.R
   # (cedar_stat_card(), cedar_finding_card(), cedar_takeaway_card(),
   # cedar_link_card(), their parts and rows). A page that writes a card's
@@ -639,7 +639,7 @@ test_that("a card is drawn by its helper, never by a page's own classes (M115)",
     "(docs/developers/shiny-modules.md, Cards): ", paste(names(written), collapse = ", ")))
 })
 
-test_that("the stylesheet's card classes are the helpers' (M115)", {
+test_that("the stylesheet's card classes are the helpers'", {
   # Every card class www/*.css styles is one the helpers draw, listed here;
   # the tones are the helpers' own lists. A card class the stylesheet styles
   # that is not listed is a page's own card look: make it a variant of the
@@ -673,7 +673,7 @@ test_that("the stylesheet's card classes are the helpers' (M115)", {
   }
 })
 
-test_that("a colour set by a style built from a value does not grow (M115)", {
+test_that("a colour set by a style built from a value does not grow", {
   # The fixed-string ratchet above does not see a style pasted together
   # (style = paste0("color: ", colour)), and a colour in one does not follow
   # dark mode either: it is a class or a token's value. A bar's width or a
@@ -693,7 +693,7 @@ test_that("a colour set by a style built from a value does not grow (M115)", {
   architecture_expect_ratchet(measured, allowance, "colour(s) set by a style built from a value")
 })
 
-test_that("a page names the term: never \"this term\", \"this fall\" or \"this semester\" (M124)", {
+test_that("a page names the term: never \"this term\", \"this fall\" or \"this semester\"", {
   # AGENTS.md: a reader has a term of their own in mind, so a heading, a
   # sentence, a label or a note names the term (fmt_term()) or says "the term
   # chosen above". Read in code: a string a page shows, an error a
@@ -708,7 +708,7 @@ test_that("a page names the term: never \"this term\", \"this fall\" or \"this s
   architecture_expect_ratchet(measured, allowance, "use(s) of \"this term\" or the like")
 })
 
-test_that("bare headings do not grow, and the backlog shrinks on record (M18)", {
+test_that("bare headings do not grow, and the backlog shrinks on record (ISSUES E14)", {
   # AGENTS.md: a section is subtab_header(), dashboard_section() or
   # dashboard_subsection(), each with its sentence and its method slot; never
   # a bare h3() to h6(). The helpers' own file is where a heading tag is
@@ -763,7 +763,7 @@ test_that("a chart's validate() is Shiny's, named in full", {
     paste(names(bare), collapse = ", ")))
 })
 
-test_that("colours written into R code do not grow, and the backlog shrinks on record (M58)", {
+test_that("colours written into R code do not grow, and the backlog shrinks on record (ISSUES E21)", {
   # AGENTS.md: every colour is a token with a light and a dark value, and a
   # chart's colours come from build_color_map(), CEDAR_PALETTE or
   # CEDAR_SEMANTIC_COLORS. Their file, R/trunk/utils.R, is the one place a
@@ -822,7 +822,7 @@ test_that("a card's key to a chart line is the colour the line is drawn in", {
   }
 })
 
-test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
+test_that("a max(term) is a stated latest term, or it does not grow (ISSUES U5)", {
   # AGENTS.md, Right edges: never bound an analysis with max(term); the edges
   # are cedar_report_edges()'s, computed in R/branches/data-edges.R. A
   # student's or a group's own latest term is not an edge: say so with
@@ -864,7 +864,7 @@ test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
   architecture_expect_ratchet(measured, allowance, "max(term) with no MAX-TERM-OK: reason")
 })
 
-test_that("readers that classify the class list themselves do not grow (M53)", {
+test_that("readers that classify the class list themselves do not grow (ISSUES U8)", {
   # A grade-reading analysis reads cedar_attempts, classified once by the
   # transform. classify_enrollment_outcomes() (R/trunk/utils.R) is for where
   # no attempts table exists.
@@ -886,7 +886,7 @@ test_that("readers that classify the class list themselves do not grow (M53)", {
   architecture_expect_ratchet(measured, allowance, "call(s) of classify_enrollment_outcomes()")
 })
 
-test_that("a DFW count divided by hand does not grow (M54)", {
+test_that("a DFW count divided by hand does not grow (ISSUES U9)", {
   # AGENTS.md: DFW counts and rates come from summarize_attempt_outcomes()
   # (get_course_outcome_rates() for a course page), which owns the floor and
   # leaves rounding to the display. Counted: a line that divides a name
@@ -894,7 +894,7 @@ test_that("a DFW count divided by hand does not grow (M54)", {
   # pattern cannot tell a rate from a statistic built on one (a standard
   # error, a z score), so today's few of those are in the allowances too.
   # A rate over counts that are not attempts rows has no shared helper yet:
-  # the next one writes it (ISSUES M54), not one more copy.
+  # the next one writes it (ISSUES U9), not one more copy.
   files <- c(
     r_files_under("R"),
     file.path(cedar_base_dir, c("global.R", "server.R"))
@@ -924,7 +924,7 @@ test_that("a DFW count divided by hand does not grow (M54)", {
   architecture_expect_ratchet(measured, allowance, "line(s) dividing a DFW count by hand")
 })
 
-test_that("a student scope written by hand does not grow (M76)", {
+test_that("a student scope written by hand does not grow (ISSUES U13)", {
   # scope_student_terms() (R/branches/student-terms.R) is the enrolled
   # student-terms of a level and a home campus. Counted: a line in a branch,
   # a cone or a feature that tests student_level or student_campus against an
@@ -969,7 +969,7 @@ test_that("scope bars hold facts, never an explanation row", {
   architecture_expect_ratchet(measured, integer(0), "explanation row(s) in a scope bar")
 })
 
-test_that("no reactive is bound to the app-wide cache (ISSUES I75)", {
+test_that("no reactive is bound to the app-wide cache", {
   # bindCache(..., cache = "app") stores whatever the reactive raised, a failed
   # req() among them, for every session until a restart: Graduation stayed
   # blank on production that way. A result shared across sessions is read
@@ -981,7 +981,7 @@ test_that("no reactive is bound to the app-wide cache (ISSUES I75)", {
   architecture_expect_ratchet(measured, integer(0), "reactive(s) bound to the app-wide cache")
 })
 
-test_that("CEDAR's own scripts are addressed by their contents (ISSUES I122)", {
+test_that("CEDAR's own scripts are addressed by their contents", {
   # A browser runs the copy of a script it cached, so a deploy that changed
   # the file left readers on the old one. A script in www/ is loaded through
   # cedar_script() or cedar_asset_dependency(), whose address changes with it.
@@ -997,11 +997,11 @@ test_that("CEDAR's own scripts are addressed by their contents (ISSUES I122)", {
 })
 
 test_that("units are resolved only by attach_unit() and the lists layer (ADR-001 step 3)", {
-  # The invariant that prevents I9: one place reads the mapping files into a
+  # The invariant: one place reads the mapping files into a
   # unit, so two readers cannot drift apart. attach_unit() in
   # R/branches/dims.R is that place; the lists layer holds the rules it wraps.
   # Everything else reads the attached column. A ratchet over today's
-  # backlog, as for M11: each file's allowance is its count, which may only
+  # backlog, as for ISSUES U23: each file's allowance is its count, which may only
   # go down. The transform writes no unit since the step's second PR, and
   # builds no lookup from the files since the third; what it still reads from
   # them is a program's pre-major flag.

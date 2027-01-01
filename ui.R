@@ -1105,7 +1105,7 @@ nav_panel(
         "Overview",
         icon = icon("chart-line"),
         # The Enrollment subtab drew the same first-day, census and final
-        # series as Overview (ISSUES M49); its drops chart and class-list
+        # series as Overview; its drops chart and class-list
         # table now sit here, under the same Term type control.
         subtab_header(
           "Course Overview",

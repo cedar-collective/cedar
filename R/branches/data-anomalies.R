@@ -32,7 +32,7 @@
 #' to a program, it is not a department. The result is indistinguishable from a
 #' correct answer and cedar_mapping_issues never sees it, because the row is
 #' mapped. That is how Radiologic Sciences came to report 35 students at
-#' department level when it had 229 (ISSUES.md I7).
+#' department level when it had 229.
 #'
 #' @param programs cedar_programs.
 #' @return Rows in the cedar_mapping_issues shape, one per offending code.

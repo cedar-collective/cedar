@@ -102,7 +102,7 @@ headcount_choices_job <- function(programs, dims, scope = list()) {
 
 # What the preload builds: the choices with nothing picked. Every session asks
 # for them as it starts, on whatever page it opened, and the first session of
-# a process counted them itself, 1.3 of its seconds (ISSUES M75).
+# a process counted them itself, 1.3 of its seconds (ISSUES U32).
 headcount_preload_jobs <- function(programs, dims) {
   list(headcount_choices_job(programs, dims))
 }
@@ -140,7 +140,7 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
     # code, renames joined, a department's own programs only.
     program_labels <- reactiveVal(character(0))
     update_program_choices <- function(which = c("major", "minor", "concentration")) {
-      # Shared by every session (cedar_shared_result(), ISSUES I80); the
+      # Shared by every session (cedar_shared_result()); the
       # choices with nothing picked are already there, built at start.
       job <- headcount_choices_job(programs, dims, list(
         college = input$college, dept_code = input$dept,
@@ -152,7 +152,7 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
                        program_labels()[setdiff(names(program_labels()), known)]))
       for (key in which) {
         # The box keeps its own choice (cedar_refilled_input()): the one known
-        # here may be older than what the reader has picked since (I154).
+        # here may be older than what the reader has picked since.
         updateSelectizeInput(session, key, choices = choices[[key]], server = TRUE)
       }
     }

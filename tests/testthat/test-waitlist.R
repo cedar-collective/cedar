@@ -203,7 +203,7 @@ test_that("inspect_waitlist structure is correct", {
 
   # Function should take students, opt, an optional sections table (only needed
   # when students lack a course_title column), the optional course-term
-  # measure table (M12: never looked up by name) and the student-term table
+  # measure table (never looked up by name) and the student-term table
   # that describes each waiting student.
   args <- formals(inspect_waitlist)
   expect_equal(names(args), c("students", "opt", "sections", "course_terms", "student_terms"))
@@ -423,7 +423,7 @@ test_that("attach_enrollment_history adds census enrollment context", {
   expect_equal(res$trend_hist[[1]], c(3, 4, 8))         # census series, oldest → newest
 
   # The table is a parameter: a bogus cedar_course_terms in the global
-  # environment changes nothing (M12), and a recount is not the table.
+  # environment changes nothing, and a recount is not the table.
   bogus <- course_terms %>% dplyr::mutate(census_enrl = census_enrl * 100)
   rlang::local_bindings(cedar_course_terms = bogus, .env = .GlobalEnv)
   res_global <- attach_enrollment_history(count_df, students, course_terms)

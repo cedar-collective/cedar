@@ -300,7 +300,7 @@ projection_flags <- function(projections) {
       if (!is.na(row$campus_fill_flag)) row$campus_fill_flag,
       if (!is.na(row$waiting_flag)) row$waiting_flag,
       # Named by its term: the term just finished is a Spring for a Fall
-      # target read one step ahead (ISSUES.md I41).
+      # target read one step ahead.
       if (isTRUE(row$adjusted_regime_alarm)) paste0(
         fmt_term(row$adjusted_preceding_term), " enrollment ",
         sprintf("%+.0f%%", 100 * row$adjusted_preceding_term_change)
@@ -324,7 +324,7 @@ projection_flags <- function(projections) {
 # Last year's first-day fill, the term the plan starts from, for the Day-1 fill
 # column: the share of seats filled on the first day, its level (full and near
 # full, R/lists/seat_fill.R, read live), and beneath it the students left
-# waiting or, when the fill is unknown, its cause (ISSUES.md I28).
+# waiting or, when the fill is unknown, its cause.
 # `prior_fill_text` joins level and percent for search and the text preview;
 # the table shows `prior_fill_percent` with the level beneath. The term is
 # named in the column header; `term_label` is set only for a row whose
@@ -609,7 +609,7 @@ projection_miss_summary <- function(projections, model_config) {
 # One flag per projection where, in the latest recent term, a delivery campus
 # was full on the first day while another had room. The forecast pools the
 # campuses as one market; this keeps a full online campus from hiding behind
-# open seats elsewhere (ISSUES.md M36). Only complete first days with usable
+# open seats elsewhere (ISSUES E33). Only complete first days with usable
 # seats are compared; NA where no campus pair qualifies.
 projection_campus_fill_flags <- function(projections, campus_history) {
   projection_require_columns(
@@ -830,7 +830,7 @@ projection_summary_sentence <- function(projections) {
     } else ""
     # A near-full course's count stopped at its seats, so it understates
     # demand; that is evidence about last year, not a floor under this one,
-    # which falling feeders can take lower (ISSUES.md I42).
+    # which falling feeders can take lower.
     full <- if (isTRUE(row$adjusted_saturated_prior)) {
       paste0(
         " Last ", season,
@@ -1402,7 +1402,7 @@ projection_track_record_summary <- function(backtests, model_config) {
 
 # Terms in the view's recent history whose first day is unknown for every
 # course shown: a class list pulled without registration status dates has
-# no first-day count anywhere (ISSUES.md M32), and the table would otherwise
+# no first-day count anywhere (ISSUES E1), and the table would otherwise
 # show a column of dashes with no reason. Computed, never written in prose, so
 # it clears the day the term is re-pulled. Returns the term labels, oldest
 # first, or character(0).
@@ -1494,8 +1494,7 @@ enrollment_projection_attempts_ledger <- function() {
 
 
 # How often the range held on past forecasts, by whether their seats held,
-# as a table and one sentence, from the bundle's saved aftcasts (ISSUES.md
-# M35). The range assumes steady seats and the page says so.
+# as a table and one sentence, from the bundle's saved aftcasts. The range assumes steady seats and the page says so.
 projection_range_coverage_summary <- function(backtests, model_config) {
   coverage <- summarize_projection_range_coverage(backtests, model_config)
   change <- scales::percent(
@@ -1535,7 +1534,7 @@ projection_range_coverage_summary <- function(backtests, model_config) {
 
 # Beside a row's range: when the draft schedule moves the seats from last
 # year's same term by the seat-consistency change or more, the range, which
-# assumes steady seats, says so (ISSUES.md M35). NA otherwise, including when
+# assumes steady seats, says so. NA otherwise, including when
 # no draft is in the data.
 projection_range_seat_notes <- function(projections, recent_history, model_config) {
   change <- as.numeric(projection_option(model_config, "seat_consistency_change"))

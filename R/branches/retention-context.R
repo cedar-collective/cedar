@@ -10,7 +10,7 @@
 # Enrolled is `cedar_student_terms$enrolled`: registered, or registered and
 # withdrawn after census (a late drop). CEDAR's one definition of an enrolled
 # student-term, the same column Pathways Roadblocks reads; this file never
-# re-derives it from status codes (ISSUES.md I44; student-terms.md).
+# re-derives it from status codes (student-terms.md).
 # Graduates are not counted as stop-outs — they successfully completed.
 #
 # Cells where the target term is beyond the available data are returned as NA,
@@ -221,14 +221,14 @@ return_observation <- function(rows, degrees, degree_edge) {
 #'   the entering term), `college` (the college of the primary major in the
 #'   entering term: a class is the students who entered majoring in it),
 #'   `time_status`; NULL keeps all. A `classification` is
-#'   refused: an entering term is a first term, which has none (ISSUES I92).
+#'   refused: an entering term is a first term, which has none (ISSUES D4).
 #' @return list(`entering` (one student-term row a student: their entering
 #'   term's row), `enrolled` (every enrolled student-term to the edge),
 #'   `first_term`, `n_first_term`, `n_summer_starts`).
 entering_students <- function(student_terms, programs, edge, opt = list()) {
   if (!is.null(opt$classification)) {
     stop("[retention-context.R] entering_students: an entering term is the student's first, which has ",
-         "no classification (ISSUES I92). Say who arrived with opt$entry (\"first_time\" or \"transfer\").",
+         "no classification (ISSUES D4). Say who arrived with opt$entry (\"first_time\" or \"transfer\").",
          call. = FALSE)
   }
   enrolled <- student_terms %>% filter(enrolled, term <= edge) %>% mutate(term = as.integer(term))

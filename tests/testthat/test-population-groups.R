@@ -8,7 +8,7 @@ test_that("a group resolves its codes, their renames and their pre-majors", {
   codes <- population_group_major_codes("Health Professions (Clinical)")
 
   # Pre-majors through leads_to (UNM's programs.csv): FRAD -> RADS,
-  # FNRS -> NURS, and FMDL -> MEDL despite its drifted name (ISSUES.md I7).
+  # FNRS -> NURS, and FMDL -> MEDL despite its drifted name.
   expect_true(all(c("RADS", "FRAD", "NURS", "FNRS", "MEDL", "FMDL") %in% codes))
   # Neither a name nor a resemblance joins a group.
   expect_false(any(c("XRAD", "XNUR", "BIOL") %in% codes))

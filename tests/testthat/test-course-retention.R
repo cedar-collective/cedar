@@ -463,7 +463,7 @@ test_that("benchmark comparison joins on campus and does not fan out", {
 })
 
 # =============================================================================
-# The enrolled lookup is cedar_student_terms' `enrolled` (ISSUES.md I44)
+# The enrolled lookup is cedar_student_terms' `enrolled`
 # =============================================================================
 
 test_that("retention reads the student-term table and refuses to run without it", {
@@ -479,7 +479,7 @@ test_that("retention reads the student-term table and refuses to run without it"
   )
 })
 
-test_that("a student who withdrew late next term is retained, not lost (I44)", {
+test_that("a student who withdrew late next term is retained, not lost", {
   # ST01: ST_A's only Fall 2020 row is a DW. A registered-only lookup scored
   # that as attrition (2 of 10); the table's `enrolled` says 3 of 10, with ST_K
   # registered and ST_J graduated.

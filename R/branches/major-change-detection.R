@@ -117,7 +117,7 @@ detect_major_changes <- function(programs, population = NULL, opt = list(),
     mutate(
       # A pre-major and the major it leads to are one program, whatever their
       # names: FFDA is named "FDMA" and leads to Film and Digital Arts, and
-      # declaring it is not a change of major (ISSUES.md I53). So are a
+      # declaring it is not a change of major. So are a
       # renamed program's codes: LIBA to LAIS is not a change of major.
       same_program = !is.na(prev_code) & !is.na(major_code) &
         coalesce(program_of(prev_code) == program_of(major_code), FALSE),

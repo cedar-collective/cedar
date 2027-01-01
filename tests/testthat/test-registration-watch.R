@@ -220,7 +220,7 @@ test_that("each family's chart names its own courses", {
   expect_equal(sort(paste(named$label_text, named$campus)), c("HIST 1110 ABQ", "SPAN 1110 ABQ"))
 })
 
-test_that("a course counted before its census date says so on the chart (I121)", {
+test_that("a course counted before its census date says so on the chart", {
   testthat::local_edition(3)
   # HIST 1110's count stated as taken before its census date.
   flagged <- watch_flagged
@@ -259,7 +259,7 @@ test_that("the text preview names each pattern and its courses", {
   expect_snapshot(cat(format_registration_watch(watch_payload), sep = "\n"))
 })
 
-test_that("a topics course waiting under two titles is one watch row, each student once (I71)", {
+test_that("a topics course waiting under two titles is one watch row, each student once", {
   # watch_topic_regstats: three students wait for SOCI 104, one of them for
   # both of its titles. Regstats lists the two titles; the watch has the course.
   titled <- watch_topic_regstats$waits %>% filter(subject_course == "SOCI 104")

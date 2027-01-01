@@ -1,4 +1,4 @@
-// The course box (M104). Course Dynamics, Enrollment and Waitlists ask for a
+// The course box. Course Dynamics, Enrollment and Waitlists ask for a
 // course with one box, course_picker_input() filled by course_picker_choices():
 // each course listed once, by the number it carries now and its title, found
 // by its code with or without the space, by its title and by a number it
@@ -216,7 +216,7 @@ try {
 
     // A link copied before the box listed current numbers only names the
     // earlier one. It opens on the course that number became and runs, with
-    // no other field in the link (Enrollment lost such a course: I146).
+    // no other field in the link (Enrollment lost such a course once).
     await connect(page, { tab: box.tab, search: `tab=${box.tab}&course=${encodeURIComponent(box.earlier.from)}&autorun=true` });
     const linked = await waitFor(page, (i, v, sc) => {
       const held = [].concat(window.Shiny?.shinyapp?.$inputValues?.[i] || []).includes(v);

@@ -11,19 +11,19 @@
 //   1. An input set the moment connect() returns is still set once the page
 //      is idle. The second session of a process used to lose it: R was still
 //      compiling the server function when the test took a quiet page for a
-//      started session (ISSUES I85).
+//      started session.
 //   2. The server begins as soon after the connection as it does for the four
 //      sessions after, give or take two seconds. R compiles a function before
 //      it runs it, so a session that meets the server function uncompiled
 //      waits for the compiler here:
-//      2.8 seconds against 0.1 in the development container, once per restart
-//      (ISSUES I81). global.R compiles it at start and server.R's last line
+//      2.8 seconds against 0.1 in the development container, once per restart.
+//      global.R compiles it at start and server.R's last line
 //      hands it to Shiny.
 //
 // Prints, and does not hold, each session's whole start. The sessions after
 // the second differ among themselves by a second and a half (4.2 to 5.9
 // seconds, 2026-11-25), which is as much as the first session still adds
-// (ISSUES M75), so no allowance separates the two. It keeps them, though: the
+// (ISSUES U32), so no allowance separates the two. It keeps them, though: the
 // run is added to a history on this machine and printed beside the last run
 // on other code (lib.mjs, "What a start took last time").
 
@@ -36,7 +36,7 @@ const SESSIONS = 6;
 // From the websocket opening to the page's first busy state, held to the
 // longest of the later four plus this. Two seconds, so a busy development
 // machine passes (passing runs came within 0.7 s of one second) and an
-// uncompiled server function (2.8 s against 0.1, I81) still fails.
+// uncompiled server function (2.8 s against 0.1) still fails.
 const WAIT_SECONDS = 2.0;
 const PICKED = 'HIST 1110';
 

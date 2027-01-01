@@ -139,7 +139,7 @@ test_that("the measure tables are stale when missing, older than the class list,
   write_at("cedar_registrations", t0)
 
   # The sections rebuilt since: the course-term table counts its schedule side
-  # from them (the gate rebuilds sections alone on a schema bump, I48).
+  # from them (the gate rebuilds sections alone on a schema bump).
   write_at("cedar_sections", t0 + 120)
   expect_match(stale(), "^cedar_sections newer than cedar_course_terms$")
   write_at("cedar_sections", t0)
@@ -222,7 +222,7 @@ test_that("the app refuses a measure table that is missing, older than the class
 
 test_that("every loader reads the measure tables through load_measure_tables(), refused when stale", {
   # global.R and the cache-warming scripts share it, so a script reads the
-  # tables the app reads (ISSUES I69: the dashboard warm read none, and failed
+  # tables the app reads (the dashboard warm read none, and failed
   # every department nightly).
   env <- load_transform_helpers()
   dir <- withr::local_tempdir()

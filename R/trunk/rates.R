@@ -1,7 +1,7 @@
 # rates.R — a rate from two counts
 #
 # One way to turn a count and its whole into a percent, wherever a count is a
-# part of another count (ISSUES M54): never rounded (a display rounds for
+# part of another count (ISSUES U9): never rounded (a display rounds for
 # itself), and NA where the whole is zero or under a floor, so a rate over too
 # few is never a number. Written 2026-12-16 for a share of DFW grades; the
 # rates written out by hand before it move here as they are touched.

@@ -1,6 +1,6 @@
 // Admin > Card Gallery (R/modules/card-gallery.R): every card the helpers in
 // R/modules/ui-helpers.R draw, once each (docs/developers/shiny-modules.md,
-// Cards; ISSUES M115).
+// Cards).
 //
 // Asserts, in light and in dark: each card part is drawn alike wherever it is
 // (an eyebrow, a figure, a label in a figure card and in a link card); the

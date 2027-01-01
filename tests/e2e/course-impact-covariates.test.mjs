@@ -84,7 +84,7 @@ try {
      `Course Sequence uses definition 3.1.0 (${definition?.version})`);
   // The answer is drawn: both groups' DFW rates as bars, each with its rate
   // and its counts. The sentence that used to say the two rates went on
-  // 2026-11-30 (no sentence reads a chart; ISSUES I111); the one under the
+  // 2026-11-30 (no sentence reads a chart); the one under the
   // bars says how alike the groups were beforehand.
   // The lead section's bars: How Close Can We Get draws a pair of its own.
   const LEAD = '#cr_impact_sequence_results .cedar-dashboard-subsection';

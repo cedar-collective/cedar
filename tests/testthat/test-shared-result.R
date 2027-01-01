@@ -1,5 +1,5 @@
 # cedar_shared_result() (R/modules/ui-helpers.R): a result shared by every
-# session stores a built value and nothing else (ISSUES I75).
+# session stores a built value and nothing else.
 # cedar_preload_shared_results(): the same results built ahead of their first
 # reader, one job at a time, after the app has started.
 

@@ -852,7 +852,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 }
 
   # Update subject choices when college or department changes. A subject already
-  # picked stays if the new list offers it (cedar_refilled_input(), I159).
+  # picked stays if the new list offers it (cedar_refilled_input()).
   observeEvent(list(input$enrl_college, input$enrl_dept), {
     secs <- cedar_sections
     if (!is.null(input$enrl_college) && length(input$enrl_college) > 0)
@@ -883,7 +883,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     selected <- isolate(input$enrl_course)
     # A link's course is on its way to the box as the page opens and has not
     # reached the server yet: this refill would empty the box before it
-    # arrived, and the link would open with no course and never run (I146).
+    # arrived, and the link would open with no course and never run.
     # Kept until the box first holds a course.
     if (length(selected) == 0L && !enrl_link_course_arrived) {
       selected <- session$userData$cedar_link_resolved[["enrl_course"]]
@@ -907,7 +907,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # Whether cr_retention_data() was computed with the instructor breakout. The
   # renderers read this, never the checkbox: ticking the box before Run would
   # otherwise re-render the previous course-only result as if it were split by
-  # instructor (ISSUES.md I49).
+  # instructor.
   cr_retention_by_instructor <- reactiveVal(FALSE)
   cr_dept_retention_data <- reactiveVal(NULL)
   cr_college_retention_data <- reactiveVal(NULL)
@@ -1152,7 +1152,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         course_campus = if (length(input$cr_campus) > 0) input$cr_campus else NULL
       )
       # A course with no student on the campuses chosen gets a sentence, never
-      # a page of headings over nothing (I147).
+      # a page of headings over nothing.
       gap <- course_campus_gap(cr_students, cr_course_id(), opt$course_campus)
       if (!is.null(gap)) {
         cr_nothing(gap)
@@ -1498,7 +1498,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   # Overview's drops chart reads the same lifecycle series as its enrollment
-  # chart, under the same campus and Term type scope (ISSUES M49).
+  # chart, under the same campus and Term type scope.
   output$cr_enrollment_drop_plot <- renderPlotly({
     overview <- cr_overview_data()
     req(!is.null(overview))
@@ -1904,7 +1904,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # chosen on the tab, the graded edge (grade-based outcomes stop there, and
   # the branches refuse to read grades without it) and the campus filter. One
   # builder, so no section can leave the edge out: the DFW by Term table did,
-  # and stopped with an error from 2026-10-16 (#143) to 2026-11-13 (I59).
+  # and stopped with an error from 2026-10-16 (#143) to 2026-11-13.
   cr_dfw_opt <- reactive({
     data <- course_report_data()
     req(!is.null(data), !is.null(data$opt))
@@ -2461,7 +2461,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # The UNM-wide return and graduation history every Course Dynamics retention
   # view reads. Built once per session: it depends on the data edges only, not
   # on the course, so the persistence table and the retention trend share it and
-  # cannot use different definitions of "returned" (ISSUES.md I17).
+  # cannot use different definitions of "returned".
   cr_retention_context <- reactive({
     build_retention_context(
       cr_students, data_objects[["cedar_degrees"]],
@@ -3403,7 +3403,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   # ── Later-course choices, shared by Next Courses and Prepared for It ──────
-  # The views start from different students (ISSUES M52): Next Courses
+  # The views start from different students: Next Courses
   # (Later Course in code, R/modules/later-course.R) from everyone who took
   # this course; Prepared for It (Course Sequence in code) from everyone in a
   # later course, split by whether they passed this one first.
@@ -4205,7 +4205,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   # What the cards count, in the Headcount tab's words. It sits in the Students
-  # section's collapsed method panel, not under the cards (ISSUES M43).
+  # section's collapsed method panel, not under the cards (ISSUES E18).
   output$dashboard_headcount_scope <- renderUI({
     d <- dashboard_data()
     req(d)
@@ -4372,7 +4372,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # Pass max_rows = Inf to render all rows without a cap.
   # row_fn(i, data) should return a tags$tr() for row i.
   # With show_rest = TRUE the rows past max_rows are kept, one click away under
-  # a "Show N more" line, instead of dropped or listed in full (ISSUES M48).
+  # a "Show N more" line, instead of dropped or listed in full.
   .render_course_table <- function(data, row_fn, empty_msg = "No courses to display",
                                    max_rows = .dash_max_rows, show_rest = FALSE) {
     if (is.null(data) || nrow(data) == 0) {
@@ -4461,7 +4461,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       else list(fontWeight = "600")
     }
     # Recent History has no fixed length, so it wraps within its column
-    # rather than clipping at the table's edge (ISSUES M48).
+    # rather than clipping at the table's edge.
 
     reactable::reactable(
       display,
@@ -5343,7 +5343,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       return(empty_state("Select a course and click Analyze Course first, then open this tab."))
     # A summary that cannot be read says so on the page: the notice closes by
     # itself, and a page with a heading and no step looked like one still
-    # loading (ISSUES I85).
+    # loading.
     failed <- NULL
     rows <- tryCatch(
       downstream_glance(
@@ -5604,5 +5604,5 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
 # The value of this line is the function Shiny runs: the one global.R compiled
 # at start, unless this file has changed since (cedar_server_to_run(),
-# R/trunk/utils.R; ISSUES I81, M70). Keep it last.
+# R/trunk/utils.R; ISSUES U29). Keep it last.
 cedar_server_to_run(server, cedar_compiled_server, "server.R")

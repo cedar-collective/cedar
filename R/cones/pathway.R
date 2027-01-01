@@ -100,7 +100,7 @@
 #'       by how they started here: `"Freshman"` (their first enrolled term is
 #'       one the registrar's record calls them a first-time student, read
 #'       through `programs`) and `"Transfer"` (the population's origin). A
-#'       first term has no classification (ISSUES I92), so no other value is
+#'       first term has no classification (ISSUES D4), so no other value is
 #'       taken. Default: no restriction (all students included).}
 #'     \item{`include_summer`}{Logical. Whether to count summer as a separate
 #'       relative term. If `FALSE` (default), summer enrollments are included
@@ -185,7 +185,7 @@
 #'   completed-credit running total directly — **and by the `classification`
 #'   axis and `opt$start_classification`**, which read its
 #'   `student_classification` (where the student stood when the term began,
-#'   ISSUES I92) and `classification_source` and, for the start filter, its
+#'   ISSUES D4) and `classification_source` and, for the start filter, its
 #'   `enrolled` rows for the student's first term. Ignored by `relative_term`
 #'   without a start filter.
 #'
@@ -261,7 +261,7 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
 
   # The classification axis and the start-classification filter read the
   # student-term table's `student_classification`, where the student stood
-  # when the term began, and `classification_source` (ISSUES I92).
+  # when the term began, and `classification_source` (ISSUES D4).
   reads_classification <- x_axis == "classification" ||
     (!is.null(opt$start_classification) && length(opt$start_classification) > 0)
   if (reads_classification) {
@@ -299,7 +299,7 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
   # cedar_student_terms (every term the student was enrolled, not the windowed
   # rows passed as `students`), is one the registrar's record calls them a
   # first-time student (student_term_entry_type()). A first term has no
-  # classification of its own (ISSUES I92): where a student stands is known
+  # classification of its own (ISSUES D4): where a student stands is known
   # from the end of a previous term, so it is the arrival that is read.
   # "Transfer" is the population's origin.
   if (!is.null(opt$start_classification) && length(opt$start_classification) > 0) {
@@ -308,7 +308,7 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
     if (length(unreadable) > 0) {
       stop("[pathway.R] start_classification takes \"Freshman\" or \"Transfer\", not ",
            paste(unreadable, collapse = ", "), ": a student's first term has no classification ",
-           "(ISSUES I92).", call. = FALSE)
+           "(ISSUES D4).", call. = FALSE)
     }
     wants_transfer  <- "Transfer" %in% opt$start_classification
     wants_first_time <- "Freshman" %in% opt$start_classification
@@ -372,7 +372,7 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
   # that axis and counted.
   n_truncated <- 0L
   # Course-takings left off the classification axis because where the student
-  # stood when the term began is not known (ISSUES I92). Zero on every other axis.
+  # stood when the term began is not known (ISSUES D4). Zero on every other axis.
   n_classification_not_known <- 0L
 
   if (x_axis == "relative_term") {
@@ -425,7 +425,7 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
     # Map where the student stood when the term began to an integer:
     # a first term here=0, Freshman=1, Sophomore=2, Junior=3, Senior=4. A
     # first term has no classification of its own and is its own column
-    # (ISSUES I92). Graduate and professional ladders are dropped, and so are
+    # (ISSUES D4). Graduate and professional ladders are dropped, and so are
     # terms whose start is not known: no earlier term on record, or a
     # previous term with no report pulled after its grades. Those are counted.
     message("[pathway.R] Using student classification as x-axis...")

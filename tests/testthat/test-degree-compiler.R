@@ -61,7 +61,7 @@ test_that("an unlisted credit pool is elective space inside the major and a cred
   expect_equal(compiled$credit_rules$id, c("degree-total", "electives"))
 })
 
-test_that("a reading's Gen Ed and remainder pools draw no tiles, and its area pools are the plan's area minimums (I97)", {
+test_that("a reading's Gen Ed and remainder pools draw no tiles, and its area pools are the plan's area minimums", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)
   nodes <- utils::read.csv(file.path(f$capture, "analysis", "rule-nodes.csv"), colClasses = "character")
@@ -110,7 +110,7 @@ test_that("a reading's Gen Ed and remainder pools draw no tiles, and its area po
   expect_equal(nrow(degree_reading_gen_ed_pools(compiler_biology_proposal, compiled, NULL)), 0L)
 })
 
-test_that("a program with no math course of its own takes each start's preparation, as hand-built boards plan it (I97)", {
+test_that("a program with no math course of its own takes each start's preparation, as hand-built boards plan it", {
   expect_equal(degree_general_math_routes(test_degree_roadmaps), compiler_general_math_routes, ignore_attr = TRUE)
   # Change: History plans MATH 1350 from the algebra start, so no hand-built board plans preparation only.
   r <- test_degree_roadmaps
@@ -124,7 +124,7 @@ test_that("a program with no math course of its own takes each start's preparati
   expect_error(degree_general_math_routes(r), "split evenly")
 })
 
-test_that("a reading that requires several shared math courses gets the routes to one, and the others as its own courses (I115)", {
+test_that("a reading that requires several shared math courses gets the routes to one, and the others as its own courses", {
   shared <- test_degree_roadmaps$nodes[test_degree_roadmaps$nodes$catalog_id == "*", ]
   # Change: two more boards, planned like History's but toward College Algebra
   # and toward Statistics, each from Intermediate Algebra at that start.
@@ -165,7 +165,7 @@ test_that("a reading that requires several shared math courses gets the routes t
   expect_equal(sort(plan$nodes$code[plan$nodes$code %in% c("MATH 1215", "MATH 1220", "MATH 1350")]), c("MATH 1215", "MATH 1220", "MATH 1350"))
 })
 
-test_that("an elective slot takes the band of the lowest number its reading allows, else its group's level (I64)", {
+test_that("an elective slot takes the band of the lowest number its reading allows, else its group's level", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)
   nodes <- utils::read.csv(file.path(f$capture, "analysis", "rule-nodes.csv"), colClasses = "character")
@@ -206,7 +206,7 @@ test_that("an elective slot takes the band of the lowest number its reading allo
   expect_error(board_level(modifyList(pool, list(minimum_course_number = 500))), "not an undergraduate course number")
 })
 
-test_that("a choice with an option that names no course is elective space for its smallest option (I98)", {
+test_that("a choice with an option that names no course is elective space for its smallest option", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)
   # Change: the opening choice also offers "at least 2 credits of approved
@@ -226,7 +226,7 @@ test_that("a choice with an option that names no course is elective space for it
   expect_equal(compiled$credit_rules$id, "degree-total")
 })
 
-test_that("a choice between whole programs at the top of a reading draws the first; the others leave the board (I114)", {
+test_that("a choice between whole programs at the top of a reading draws the first; the others leave the board", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)
   ids <- vapply(compiler_biology_proposal$nodes, `[[`, "", "id")
@@ -265,7 +265,7 @@ test_that("a choice between whole programs at the top of a reading draws the fir
   expect_setequal(inside$options$option_id[inside$options$rule_id == "tracks"], c("major", "track-two"))
 })
 
-test_that("the board plans to the reading's degree total, which a bare number in the record must match (I99)", {
+test_that("the board plans to the reading's degree total, which a bare number in the record must match", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)
   nodes <- utils::read.csv(file.path(f$capture, "analysis", "rule-nodes.csv"), colClasses = "character")
@@ -368,7 +368,7 @@ test_that("a draft board validates, places its tiles and draws only timed arrows
   expect_equal(opts$subject_course[opts$node_id == "start_1"], c("BIOL 2110", "BIOL 200"))
   expect_equal(opts$subject_course[opts$node_id == "start_2"], "BIOL 2110L")
   expect_equal(draft$roadmaps$plans$degree_credit_target, "120")
-  # The designed reading names no math course: preparation only (I97).
+  # The designed reading names no math course: preparation only.
   expect_equal(draft$roadmaps$math_routes$node_ids[draft$roadmaps$math_routes$start_id == "intermediate"], "math1215")
   # No arrow can start from a choice, and the choices' courses need only each other.
   expect_equal(nrow(draft$roadmaps$links[draft$roadmaps$links$catalog_id == "demo-biology-draft", ]), 0L)

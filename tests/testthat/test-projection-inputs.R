@@ -304,7 +304,7 @@ test_that("course-market capacity pools campus and part-term components", {
 test_that("projection student signals read each student-term's description off cedar_student_terms (0.29.0)", {
   # The loaded class list carries no classification or major; the incoming
   # first-semester counts and the market's majors are the student-term table's,
-  # the classification as pulled (ISSUES I92). Mark every student-term in
+  # the classification as pulled (ISSUES D4). Mark every student-term in
   # 202080 a first-semester freshman with a designed major, and the signals
   # follow the table; the term's classification at its start moves nothing.
   st <- test_student_terms
@@ -676,7 +676,7 @@ test_that("pressure exclusions report the comparable-term evidence", {
   expect_snapshot(cat(screen$inclusion_reason))
 })
 
-test_that("a trend exactly at the seat gap counts on every platform (I34)", {
+test_that("a trend exactly at the seat gap counts on every platform", {
   # NATV 1150, Spring 2027: 109, 120, 122 fit exactly 130, which R's reference
   # BLAS computes as 129.99999999999997. Against 120 seats that is the
   # 10-seat minimum, met, so the course is included wherever it is built.

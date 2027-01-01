@@ -12,7 +12,7 @@
 # one counter, summarize_attempt_outcomes(), whose columns say what the DFW
 # grades were (W, F, D, C-, other nonpassing) and how many were NR, a grade
 # the instructor did not post, counted as DFW like any other: a term with
-# many of them reads high for that reason (ISSUES I61).
+# many of them reads high for that reason (ISSUES D2).
 #
 # Exported functions:
 #   prepare_dfw_attempts(attempts, opt)

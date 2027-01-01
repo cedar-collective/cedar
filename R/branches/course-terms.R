@@ -38,8 +38,7 @@
 # `listed_sections` and not in `sections` (a combined lecture-and-lab course's
 # partner rows excepted: get_enrl() counts it by its group's total). Every
 # other schedule figure is over the listed sections, because each listing of
-# a crosslisted class has an enrollment limit and students of its own (ISSUES
-# I138): their scheduled seats (enrolled + available), the DESR headcount at
+# a crosslisted class has an enrollment limit and students of its own: their scheduled seats (enrolled + available), the DESR headcount at
 # the pull, whether every section's capacity is known, how many of them the
 # class list has a row for, and the first-day count. A listing's fill is its
 # own students against its own seats, and a class's seats are its listings'
@@ -64,9 +63,9 @@
 #' or changes meaning, so a saved copy from the older build is rebuilt.
 #' 3: first-day enrollment, the schedule's offerings and seats, subject_code.
 #' 4: a crosslisted section is counted once, under its home listing.
-#' 5: `first_day_basis` gains "no_start_date", split from "undated" (I28).
+#' 5: `first_day_basis` gains "no_start_date", split from "undated".
 #' 6: `listed_sections`; a partner listing carries its own seats, headcount,
-#'    matched sections and first day (I138). `sections` is unchanged for a
+#'    matched sections and first day. `sections` is unchanged for a
 #'    row with no partner listing and 0, not NA, for a partner listing alone.
 COURSE_TERMS_BUILD_VERSION <- 6L
 

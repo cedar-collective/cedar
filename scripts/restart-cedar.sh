@@ -236,7 +236,7 @@ fi
 # ── A refresh running beside this restart ─────────────────────────────────────
 # The refresh rebuilds CEDAR's tables inside the app's container, so a restart
 # cuts it, and one cut after the class list is saved leaves tables the app
-# refuses to start on (ISSUES.md I133). This script's own --update has finished
+# refuses to start on. This script's own --update has finished
 # by here, so a refresh still running is another one: wait for it, and restart
 # nothing if it outlasts the limit.
 #

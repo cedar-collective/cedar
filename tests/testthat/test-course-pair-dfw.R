@@ -55,7 +55,7 @@ test_that("PD02: a pair is read on both sides, and says how much of it is studen
   expect_equal(c(counts$n_graded, counts$n_first_term, counts$n_invalid, counts$n_continuing, counts$n_read),
                c(66L, 24L, 6L, 36L, 36L))
   # M9 and X1 have no valid timeline. X1 has no entering GPA either: an
-  # incomplete record, not one of the 24 in a first term (ISSUES I148).
+  # incomplete record, not one of the 24 in a first term.
   # CHEM 121's own DFWs among the 36: L1, L3, M1, M2, M4 a fall; L3 and M1
   # passed nothing.
   expect_equal(c(counts$n_dfw, counts$n_dfw_passed_none), c(15L, 6L))

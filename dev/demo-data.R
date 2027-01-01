@@ -219,7 +219,7 @@ build_demo_sources <- function(cohorts = 5L,
     as_of_date)
   # The old fixtures do not invent applicants. Preserve that absence explicitly:
   # no rows, under the export's own column names, so the table the app loads
-  # has the column its readers ask for (ISSUES I137).
+  # has the column its readers ask for.
   applicants <- tibble::tibble(ID = character(), `Academic Period Code` = integer(),
     `High School Cum GPA` = numeric(), as_of_date = as.Date(character()))
   raw <- list(DESRs = DESRs, class_lists = class_lists, academic_studies = academic_studies,

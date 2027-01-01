@@ -30,7 +30,7 @@ const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok
 // What the page's loading overlay says from here on, and how long the server
 // worked with that overlay down. At a Glance runs the other views while their
 // subtabs, and the overlays on them, are hidden, so their waits have to show
-// on the page's (ISSUES I82). A comparison an earlier session already built
+// on the page's. A comparison an earlier session already built
 // is read with no wait at all (they are shared), so the labels themselves
 // cannot be required; the time spent working unannounced can be compared.
 const watchWaits = (pg) => pg.evaluate(() => {
@@ -138,7 +138,7 @@ try {
      `Coming Back gives its gap with its ± (${cards[0].gaps.join(' | ')})`);
 
   // Against Non-Takers covers the students its own page is set to, so its
-  // card names them: a classification, a home campus and its terms (M94).
+  // card names them: a classification, a home campus and its terms.
   const nonTakers = cards.find((x) => /Against Non-Takers/.test(x.title));
   if (nonTakers.ready) {
     ok(/home campus/.test(nonTakers.scope || '') && /term|Fall|Spring|Summer/.test(nonTakers.scope || ''),
@@ -217,7 +217,7 @@ try {
 
   // At a Glance ran Against Non-Takers, Next Courses and Prepared for It on
   // their defaults; opening their subtabs shows those results, never a second
-  // run (ISSUES I66: a rendered button's 0 changed the run key). Every
+  // run (a rendered button's 0 changed the run key). Every
   // notification shown from here on is recorded by its element id.
   await page.evaluate(() => {
     window.__cedarRuns = {};

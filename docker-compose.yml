@@ -18,7 +18,7 @@ services:
     # variable the app reads has to be passed here or it is unset in the
     # container, and entrypoint.sh has to hand it on to the Shiny worker. The
     # password that unlocks instructor-level results: unset or empty, those
-    # results stay closed and the page says so (ISSUES.md I55).
+    # results stay closed and the page says so.
     environment:
       CEDAR_DFW_PASSWORD: ${CEDAR_DFW_PASSWORD:-}
       # The password that unlocks Admin's clear-cache and reset-timing buttons:
@@ -38,7 +38,7 @@ services:
       # The catalog archive (catalog-scans/) and the catalog-normalization
       # store (catalog-normalizations/: source packets, AI proposals, review
       # revisions) live in the data directory too, so one directory holds
-      # everything a server needs that is not in Git (ISSUES I101). The app
+      # everything a server needs that is not in Git. The app
       # reads the archive without modifying its evidence.
       - ${CEDAR_DATA_DIR}/catalog-scans:/srv/shiny-server/cedar/data/catalog-scans:ro
       # Projection artifacts are published by cedar-projections and consumed

@@ -27,7 +27,7 @@
 # introductory courses first because their non-takers are further along.
 # This page reads attempts by the campus that taught them, within the
 # page's level and campuses, and compares within entering-GPA bands. The
-# overlap is ISSUES M116.
+# overlap is ISSUES E10.
 #
 # A candidate, never a verdict, listed on either side only when the gap is
 # beyond chance (`z_min`, at the expected rate, attempts taken as

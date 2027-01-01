@@ -41,7 +41,7 @@ test_that("XC01: credits are the stamped total, with the last term added when th
   r <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt)
   s <- r$students[order(r$students$student_id), ]
   # X-B's record predates Spring 2021's grades: the term is added. X-J's was
-  # pulled after them and before Fall began: it already holds the term (I108).
+  # pulled after them and before Fall began: it already holds the term.
   expect_equal(s$credits, c(100, 120, 20, NA, 65, 118, 125))
   expect_equal(s$credits_basis, c("recorded", "recorded + last term", "recorded", NA, rep("recorded", 3)))
   expect_equal(r$meta$n_last_term_added, 1L)

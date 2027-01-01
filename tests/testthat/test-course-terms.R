@@ -84,7 +84,7 @@ test_that("a side with no row is NA: unknown, never zero (EC-11b)", {
   expect_false(any(result$dips$subject_course == "SOCI 104"))
 })
 
-test_that("a crosslisted class is one section under its home listing, and each listing has its own seats (XL04, I138)", {
+test_that("a crosslisted class is one section under its home listing, and each listing has its own seats (XL04)", {
   # Spring 2020: HIST 490 has a section of its own (S10003, 20 seats) and is
   # the partner listing of XL04 (XL0402, a limit of 20), whose home is ANTH
   # 490 (XL0401, a limit of 20). The class is one section, counted under ANTH
@@ -125,7 +125,7 @@ test_that("a crosslisted class is one section under its home listing, and each l
                "crosslist_role")
 })
 
-test_that("a partner listing has its own matched section, first day and fill (I138)", {
+test_that("a partner listing has its own matched section, first day and fill", {
   # SOCI 103 (home) and SOCI 104 (partner) are one class in Fall 2020, each
   # with 60 students, a limit of 100 and 58 students on the first day.
   pair <- partner_listing_course_terms %>%
@@ -148,7 +148,7 @@ test_that("a partner listing has its own matched section, first day and fill (I1
   expect_equal(others(partner_listing_course_terms), others(test_course_terms_regstats))
 })
 
-test_that("a course with its own class and a partner listing has the seats and students of both (I138)", {
+test_that("a course with its own class and a partner listing has the seats and students of both", {
   # Fall 2020: SOCI 103's own class (EC11-20) and its partner listing of SOCI
   # 102's class (EC11-21), each 60 students, a limit of 100 and 58 students
   # on the first day. One class of its own, two sections listed.

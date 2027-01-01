@@ -22,7 +22,7 @@ LOW_ENROLLMENT_THRESHOLD_LABELS <- c(
 # the run's check both read these: a browser treats min and max as hints for
 # its arrows alone, so a typed 9999 or 0 reaches the server, and a threshold
 # under 1 then stops build_low_enrollment_page() with an error a reader cannot
-# act on (ISSUES I113). The run says which box to fix instead.
+# act on. The run says which box to fix instead.
 LOW_ENROLLMENT_THRESHOLD_RANGES <- list(
   lower = c(1, 100), upper = c(1, 100), split = c(1, 100), grad = c(1, 100),
   min_enrl = c(0, 1000))

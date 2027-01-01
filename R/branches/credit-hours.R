@@ -1235,7 +1235,7 @@ credit_hours_by_major <- function(students, sections, dept_code, major_codes, te
 
   message("[credit-hours.R] credit_hours_by_major for dept: ", dept_code)
 
-  # Home major codes come from the caller (M12: a branch reads no global
+  # Home major codes come from the caller (a branch reads no global
   # lookup). An empty vector is a unit with no degree programs, so every
   # student is an outside major; a missing or NULL vector is an error, and the
   # department code is never used as a stand-in major code.

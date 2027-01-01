@@ -15,7 +15,7 @@
 # ── The cohort: window, edges, exclusions ────────────────────────────────────
 
 test_that("a later course taken after the grade edge still counts as taken", {
-  # ISSUES I56. DS_E1 takes STAT 245 in Fall 2022: settled, not graded yet.
+  # DS_E1 takes STAT 245 in Fall 2022: settled, not graded yet.
   # Reading continuation only to the grade edge made them a non-continuer.
   e1 <- dplyr::filter(ds_cohort(), student_id == "DS_E1")
   expect_true(e1$eligible)

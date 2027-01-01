@@ -47,7 +47,7 @@ test_that("PR checks run the full standard gate against an isolated synthetic ap
   expect_equal(upload$with[["retention-days"]], 7)
 })
 
-# ISSUES M77: an edit to a file the projection model is hashed from makes the
+# ISSUES U33: an edit to a file the projection model is hashed from makes the
 # next deploy rebuild both bundles, and nothing said so before the merge. Three
 # places now do, from one reading of the list: this script, the runner's
 # change analysis, and a pull-request check that carries the answer in its name.
@@ -117,13 +117,13 @@ test_that("the change analysis says when a diff touches projection model source"
     analysis(helper)
   )))
 
-  # ISSUES M78. A local main left weeks behind holds everyone's work since in
+  # A local main left weeks behind holds everyone's work since in
   # its diff, the model's files among it: the branch is compared with where it
   # left origin/main. And a local main that is the later of the two is the one
   # compared with.
   expect_identical(analysis(helper, since_main = with_model_source), analysis(helper))
   expect_identical(analysis(with_model_source, since_main = helper, later = "main"), analysis(helper))
-  # ISSUES M110. On main itself the local main is HEAD and has no diff with
+  # On main itself the local main is HEAD and has no diff with
   # it: with nothing in hand, the day's commits are the diff with origin/main,
   # not no change at all. With an issue in hand, the issue is what is read:
   # the day's earlier commits, a model file among them, are not.
@@ -165,7 +165,7 @@ test_that("the pull-request checks name a merge that will rebuild the projection
 # code, and a question with no answer, still run them all.
 #
 # A change to a page selected the reports smoke run alone, and the page's own
-# browser suites ran when someone remembered them (ISSUES M88). --changed asks
+# browser suites ran when someone remembered them. --changed asks
 # scripts/suite-reach.R which suites the changed pages reach and runs those; for
 # a helper most pages use it names the suites that stand in, the report tour
 # run whole among them, and a question with no answer runs the report tour.
@@ -603,7 +603,7 @@ test_that("a fresh run restarts the app, waits for its build-ahead and times its
   # Executable doubles, as above. docker answers the two questions the runner
   # asks of it: which container publishes the app's port, and what its log
   # says. Every other browser run meets a process already in use, which is how
-  # a test driver that raced a new one went unseen (ISSUES I85).
+  # a test driver that raced a new one went unseen.
   bin <- withr::local_tempdir()
   log <- file.path(bin, "calls")
   app_log <- file.path(bin, "app.log")
@@ -800,7 +800,7 @@ test_that("the runner stops before any stage when the disk is short", {
 })
 
 test_that("the instructor and admin passwords are handed from .env to the Shiny worker", {
-  # ISSUES.md I55: .env and .Renviron are kept out of the image, and
+  # .env and .Renviron are kept out of the image, and
   # shiny-server starts its R worker with a clean environment. A password
   # reaches the app only if Compose passes it to the container and the
   # entrypoint writes it where the worker's R reads it.
@@ -869,7 +869,7 @@ test_that("the shared cache's limit is handed from the environment to the Shiny 
   expect_lt(made, min(grep("^cedar_preload_shared_results\\(", global)))
 })
 
-# ISSUES I81, M70. The R suite cannot start the app, so both ends of the
+# ISSUES U29. The R suite cannot start the app, so both ends of the
 # hand-over are read: Shiny runs the value of server.R's last line.
 test_that("global.R compiles the server function and server.R's last line hands it to Shiny", {
   server_file <- parse(file.path(cedar_base_dir, "server.R"))

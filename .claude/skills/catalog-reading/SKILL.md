@@ -203,7 +203,7 @@ Read the comparison before writing anything. Look for:
 - the degree total against the record's Degree Hours.
 
 The compile is where `gen_ed_pools`, the degree total and the catalog row are
-checked. Known compiler gaps (ISSUES I68, I67, M81, M82) are not the reading's
+checked. Known compiler gaps (ISSUES D16, D17, E34, E35) are not the reading's
 to work around. When the comparison is right, run the same command with
 `--write` to publish `institution/<id>/degree_drafts/`.
 
@@ -227,7 +227,7 @@ compile, never the check.
   [testing.md](../../../docs/developers/testing.md#testing-a-branch-in-a-git-worktree)), then open the board and
   look at it.
 - The deploy stops when a committed reading's packet or captured pages are
-  missing on the server (I101). Before the PR merges, get the user's go-ahead,
+  missing on the server. Before the PR merges, get the user's go-ahead,
   then run `bash scripts/sync-catalog-store.sh --dry-run` and
   `bash scripts/sync-catalog-store.sh`. The sync only adds and updates files.
 

@@ -7,8 +7,7 @@
 # "Returned next term" is the retention definition from
 # branches/retention-context.R -- registered anywhere at UNM in the next fall or
 # spring, or graduated in between -- computed by the same .compute_retention(),
-# so the persistence table and Course Dynamics' retention trend cannot disagree
-# (ISSUES.md I17).
+# so the persistence table and Course Dynamics' retention trend cannot disagree.
 #
 # This is course-first analysis. For cohort-first stop-out analysis (which
 # courses are bleeding a specific student population?), see stopout.R.

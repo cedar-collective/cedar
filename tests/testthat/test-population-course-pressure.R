@@ -183,7 +183,7 @@ test_that("offering pattern counts seasons, parts of term, seats and first-day f
   expect_equal(chem_spring$median_first_day_fill, 2 / 24)
 })
 
-test_that("offering pattern reads a partner listing's own sections, seats and fill (I138)", {
+test_that("offering pattern reads a partner listing's own sections, seats and fill", {
   # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class: one
   # section listed, 100 seats, 58 students on the first day.
   off <- get_course_offering_pattern(

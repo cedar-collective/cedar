@@ -202,7 +202,7 @@ SEQUENCE_COMPARE_WITH <- c("no_prior_pass", "second_try")
 # that did not pass, before matching.
 .sequence_groups <- function(scoped, course_x, course_y, compare_with, analysis_end_term) {
   # One sort, then each student's tries numbered along it: a per-student
-  # summarize() was a third of the run for a large pair (ISSUES M71).
+  # summarize() was a third of the run for a large pair.
   tries <- scoped %>%
     filter(subject_course %in% course_y) %>%
     arrange(student_id, term, outcome != "dfw") %>%

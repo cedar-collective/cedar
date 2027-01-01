@@ -41,17 +41,17 @@ between the two population models.
 | Model | Bundle schema | Calculation contract | Evidence |
 |---|---:|---|---|
 | `0.30.0` | 27 | A pooled feeder earns its place by lift: its preceding-term students take the course next at 3 or more times the market's rate, from 20 or more transitions, and the four carrying the most such students are kept (was the eight with the most, no floor); each feeder's lift and the market rate are saved. Rescored on the same data, the adjusted candidate's Spring error is 13.33% against 13.22% and the published rule's 14.44% against 14.48%; Fall 14.12% against 14.06% and 14.03% against 14.02%. Stricter rules lost: ranked by lift 14.31%, a floor of 5 13.77%. The large first-year courses carry the signal | [Feeders ranked by lift](#feeders-ranked-by-lift-model-0300-2026-11-09) below |
-| `0.29.0` | 26 | Each student-term's classification and major are read off `cedar_student_terms` (ADR-001 step 5): the classification recorded for that term, where the class list stamped a late pull's classification a step ahead (ISSUES.md I47), and the primary major in place of the most common class-list value. No rule changes; the incoming first-semester signals move for terms pulled late. Production bundles of 2026-11-07 (Spring and Fall 2027) are built on it | [ADR-001 step 5](architecture-decisions.md#step-5-decisions-2026-11-07) |
+| `0.29.0` | 26 | Each student-term's classification and major are read off `cedar_student_terms` (ADR-001 step 5): the classification recorded for that term, where the class list stamped a late pull's classification a step ahead, and the primary major in place of the most common class-list value. No rule changes; the incoming first-semester signals move for terms pulled late. Production bundles of 2026-11-07 (Spring and Fall 2027) are built on it | [ADR-001 step 5](architecture-decisions.md#step-5-decisions-2026-11-07) |
 | `0.28.0` | 26 | Reads by course (ADR-001 step 4): the course group, the forced courses, the listed sequences, the class list and the sections are keyed on `course_id`, so a renamed or renumbered course's earlier offerings are its own spine, deltas and aftcasts, and a feeder carried under two codes is one feeder. No rule changes. Rebuilt on the 2026-10-08 pull against 0.27.0 on the same data: all 58 Spring 2027 and 66 Fall 2027 published rows identical; PSY 332 and PSYC 332 as one course enter the top eight feeders of ANTH 2190C and SOCI 2315, moving four unpublished adjusted-candidate aftcasts | [ADR-001, reader PR 6](architecture-decisions.md#step-4-the-course-dimension-and-what-follows-it) |
 | `0.27.0` | 25 | The plan's feeder adjustment applies to Spring targets only (`plan_feeder_seasons`). Rescored past forecasts: following feeders took Spring error from 14.71% to 13.60% and raised Fall error from 12.78% to 13.01%, and a Spring feeder's change pointed the way the Fall course moved in 97 of 194 folds. The adjusted candidate keeps its deltas in both seasons. Rebuilt on the same data as 0.26.0, no forecast, bump, plan or section changes in either season; Fall plans' notes now state the rule | [Feeder adjustment for Spring plans only](#feeder-adjustment-for-spring-plans-only-model-0270-2026-10-25) below |
 | `0.26.0` | 25 | A course's listed predecessor (`projection_sequences.csv`: ENGL 1110 before 1120, MATH 1512 before 1522, MATH 1250 before 1512) carries its enrollment change in at its own rate and leaves the pooled feeders. The plan follows the term just finished where the spine is published: the predecessor's change always, the pooled feeders' only at 5% or more either way. The pressure bump is 5%, and feeders no longer cancel it. On the same data, Spring 2027 forecasts change for three courses (ENGL 1120 and MATH 1512 now publish the adjusted candidate); bumps fall from 1,134 to 567 registrations and planned sections from 616 to 596; no plan gets a feeder adjustment, because every spine-published course's feeders moved under 5% in Fall 2026. Fall 2027 forecasts are unchanged; bumps fall from 2,151 to 1,323 and sections from 752 to 732 | [Sequences, the feeder adjustment and a 5% bump](#sequences-the-feeder-adjustment-and-a-5-bump-model-0260-2026-10-24) below |
-| `0.25.0` | 24 | No forecast change. The recent history is saved by delivery campus as well (`recent_campus_history`), and the summary flags a campus full on the first day while another had room, which the pooled market hides; a prior term at 98% or more is flagged full, not near full; an unknown prior fill names its cause. On the Oct 23 pull it flags 9 Spring 2027 rows, each EA full on the Spring 2026 first day with ABQ under 90%, and 2 Fall 2027 rows (FYEX 1030 EA full; NATV 1150 ABQ full with EA at 86%). The page states that the range assumes steady seats and how often it held, rebuilt from earlier forecasts only: Spring 86 of 105 with steady seats and 40 of 99 when they moved; Fall 98 of 115 and 28 of 91. A row whose draft moves the seats 10% or more says so under its range | [Re-audit on production data](#re-audit-on-production-data-model-0230-2026-10-20); ISSUES.md M36 |
-| `0.25.0` | 24 | A term pulled before one of its later sessions began is no longer read as undated. Its begun sessions' first day, divided by all the seats, is a lower bound on fill: it settles saturation, the pressure bump and the expansion response only where it already reaches their level, the floor note says "at least", and an unsettled term names the session not yet begun. On a Fall 2026 class list pulled Oct 8, four days before the second-half sessions began, 12 of the 65 Fall 2027 courses offered in Fall 2026 are pending in the pooled market; the bound settles 5 as near full (MATH 1350 at least 94.8%, ENGL 1120 94.6%, PHIL 1120 92.6%, COMM 1130 91.8%, PHIL 1115 90.2%), and the other 7 now name the pending session instead of missing status dates. Once a pull covers every session start, nothing is pending and nothing changes | ISSUES.md I28 |
-| `0.24.0` | 23 | December intersession (settings.csv `intersession_parts_of_term`) is left out of every projection input: it starts weeks after the term's first day, so it blanked first days (ISSUES.md I28), and it registers after a Fall settles, so the Fall spine read a partial Fall (I35). Pressure seat gaps compare with a floating-point tolerance (I34). | Spring 2027 regains pressure bumps for CHEM 1215L, COMM 1130 and HNRS 2221; Fall 2027 gains AFST 1110, ENGL 2210, MATH 1430, RELG 1110 and THEA 1110 (2026-10-23 pull). |
+| `0.25.0` | 24 | No forecast change. The recent history is saved by delivery campus as well (`recent_campus_history`), and the summary flags a campus full on the first day while another had room, which the pooled market hides; a prior term at 98% or more is flagged full, not near full; an unknown prior fill names its cause. On the Oct 23 pull it flags 9 Spring 2027 rows, each EA full on the Spring 2026 first day with ABQ under 90%, and 2 Fall 2027 rows (FYEX 1030 EA full; NATV 1150 ABQ full with EA at 86%). The page states that the range assumes steady seats and how often it held, rebuilt from earlier forecasts only: Spring 86 of 105 with steady seats and 40 of 99 when they moved; Fall 98 of 115 and 28 of 91. A row whose draft moves the seats 10% or more says so under its range | [Re-audit on production data](#re-audit-on-production-data-model-0230-2026-10-20); ISSUES E33 |
+| `0.25.0` | 24 | A term pulled before one of its later sessions began is no longer read as undated. Its begun sessions' first day, divided by all the seats, is a lower bound on fill: it settles saturation, the pressure bump and the expansion response only where it already reaches their level, the floor note says "at least", and an unsettled term names the session not yet begun. On a Fall 2026 class list pulled Oct 8, four days before the second-half sessions began, 12 of the 65 Fall 2027 courses offered in Fall 2026 are pending in the pooled market; the bound settles 5 as near full (MATH 1350 at least 94.8%, ENGL 1120 94.6%, PHIL 1120 92.6%, COMM 1130 91.8%, PHIL 1115 90.2%), and the other 7 now name the pending session instead of missing status dates. Once a pull covers every session start, nothing is pending and nothing changes | |
+| `0.24.0` | 23 | December intersession (settings.csv `intersession_parts_of_term`) is left out of every projection input: it starts weeks after the term's first day, so it blanked first days, and it registers after a Fall settles, so the Fall spine read a partial Fall. Pressure seat gaps compare with a floating-point tolerance. | Spring 2027 regains pressure bumps for CHEM 1215L, COMM 1130 and HNRS 2221; Fall 2027 gains AFST 1110, ENGL 2210, MATH 1430, RELG 1110 and THEA 1110 (2026-10-23 pull). |
 | `0.23.0` | 23 | No calculation change. Accuracy is shown as Reliability (High / Moderate / Low) beside a new seat-consistency axis; aftcasts record the seat and data conditions they were made under, and the page breaks past error down by them; the bundle dates the target term's draft schedule | [Where the error comes from](#where-the-error-comes-from-model-0230-2026-10-18) below |
 | `0.23.0` | 22 | Planning sections, the seat gap and the recommendation are sized for registrations, not expected first-day seats, plus a pressure bump for a course always near full (10%, or its students left waiting if more) unless its feeders just fell 5% or more; the forecast and its accuracy are unchanged | [Sections sized for registrations again](#sections-sized-for-registrations-again-model-0230-2026-10-18) and [The pressure bump](#the-pressure-bump-model-0230-2026-10-18) below |
-| `0.22.0` | 21 | The saturation floor is the spine plus the students still waiting who are on no campus's class list in the market; it was first-day enrollment plus the waitlist, which early-drop churn absorbed | [What the 0.21.0 audit found](#what-the-0210-audit-found-2026-10-18) below; ISSUES.md I27 |
-| `0.21.0` | 21 | Seats judged and sized on the first day of classes: saturation, capacity reached (98% first-day fill), and section sizing read reconstructed first-day enrollment | [Capacity Censoring](enrollment-projections.html#capacity-censoring); ISSUES.md I26 |
+| `0.22.0` | 21 | The saturation floor is the spine plus the students still waiting who are on no campus's class list in the market; it was first-day enrollment plus the waitlist, which early-drop churn absorbed | [What the 0.21.0 audit found](#what-the-0210-audit-found-2026-10-18) below |
+| `0.21.0` | 21 | Seats judged and sized on the first day of classes: saturation, capacity reached (98% first-day fill), and section sizing read reconstructed first-day enrollment | [Capacity Censoring](enrollment-projections.html#capacity-censoring) |
 | `0.20.0` | 20 | Two candidates: the prior same-season spine and spine + saturation floor + Fall enrollment deltas; rolling selection; every other candidate and bias correction retired | [Spring 2027 audit, 0.20.0](#spring-2027-audit-model-0200) below |
 | `0.19.0` | 19 | Seven candidates (preceding-term ratio added; trend, feeder, and two anchored blends retired); rolling leakage-safe selection with out-of-sample accuracy; census-based capacity; sections from expected census; bias correction shelved | [Spring 2027 audit, 0.19.0](#spring-2027-audit-model-0190) below |
 | `0.18.0` | 18 | Nine candidates; in-sample common-fold selection; ever-registered capacity flag; three evidence axes; Fall bundle; scenarios | [What the 0.18.0 audit found](#what-the-0180-audit-found-2026-10-16) |
@@ -67,7 +67,7 @@ relying on the version label alone.
 
 Measured on the 0.18.0 Spring 2027 bundle (83 courses, data through Fall
 2026) before model 0.19.0 replaced it. Each finding became a rule above or in
-the architecture contract; ISSUES.md I25 and I26 carry the reproductions.
+the architecture contract.
 
 **In-sample selection lost to doing nothing.** The winner among nine candidates
 was chosen on the two folds every eligible method shared (the trend candidate
@@ -347,15 +347,14 @@ waitlist rows before Summer 2026, so no historical aftcast has exercised the
 floor. On the Fall 2027 bundle, 36 saturated courses held 245 students still
 waiting at close; the floor added 77, and 24 of the 36 got nothing, because it
 added the waitlist to first-day enrollment and compared the sum with the
-ever-registered spine, which also counts early drops. Fixed in 0.22.0 (ISSUES.md
-I27). Of the students still waiting at the end of Summer 2026, 29 of 107 (27%)
+ever-registered spine, which also counts early drops. Fixed in 0.22.0. Of the students still waiting at the end of Summer 2026, 29 of 107 (27%)
 registered for the same course in Fall 2026: a turned-away student returns
 the next term, not a year later, which the same-season floor cannot see.
 
 **One history term per season cannot be judged.** Its class lists carry no
 status dates, so no course in it has a first-day count and saturation,
 capacity reached and the floor are unknown for the aftcast that reads it
-(ISSUES.md M32).
+(ISSUES E1).
 
 ## Rebuilt with model 0.22.0 (2026-10-18)
 
@@ -687,9 +686,9 @@ Three readings:
 2. **The pressure screen selects full courses**, so most monitored rows get the
    bump: it is close to a 10% raise on the always-full core, and the page
    states the total above the table.
-3. **Two Fall denials are I28, not the course.** ENGL 1120 and MATH 1350 have
+3. **Two Fall denials are a late session's unknown first day, not the course.** ENGL 1120 and MATH 1350 have
    one Fall with a first-day count because the Fall 2026 class list was pulled
-   before their second-half sessions began (ISSUES.md I28); both were near full
+   before their second-half sessions began; both were near full
    in Fall 2025.
 
 ## Where the error comes from (model 0.23.0, 2026-10-18)
@@ -722,7 +721,7 @@ Three readings:
    seats". A course that appears there later is the first evidence of a
    model problem rather than a schedule one.
 
-**Reading 3 corrected, 2026-10-29 (ISSUES.md I40).** It took any seat move as
+**Reading 3 corrected, 2026-10-29.** It took any seat move as
 the schedule's. A move explains a miss only when the course was near full; a
 course with seats to spare misses on its own whatever its seats do. Read term
 by term (`projection_fold_miss_cause()`) on the bundles of 2026-10-27 (model
@@ -755,7 +754,7 @@ session diagnostics, not committed code.
 | Seats cut 10% or more | 39.7% / +38.2% (42) | 36.0% / +36.0% (49) |
 | Portfolio net error by fold | -11.5%, -14.2%, +3.5%, -3.6% | -10.6%, +0.4%, -5.0%, -2.5% |
 | Aftcasts whose actual reached capacity (a lower bound on demand) | 107 of 215 | 127 of 262 |
-| Aftcasts whose first day cannot be judged (M32, I28) | 54 of 215 | 68 of 262 |
+| Aftcasts whose first day cannot be judged (ISSUES E1) | 54 of 215 | 68 of 262 |
 | Published rows whose last offering was 98%+ full on day one / 90%+ | 42 / 53 of 58 | 48 / 66 of 71 |
 
 **The labels mean what they say.** Median realised WAPE by stability: Stable
@@ -766,8 +765,7 @@ correctly.
 
 **The range does not.** Rebuilt rolling, the course's own 80th-percentile miss
 covered 67% of next-fold outcomes in each season: 88% / 94% where seats held,
-40% / 33% where they moved, mostly with the actual above the range (ISSUES.md
-M35).
+40% / 33% where they moved, mostly with the actual above the range.
 
 **Pooled selection does not help.** Choosing the adjusted candidate for every
 course whenever it led pooled on earlier folds scored 12.6% on the Spring 2025
@@ -798,7 +796,7 @@ department has posted, published beside the spine.
 **Pooling ABQ and EA hides a full online campus.** In Spring 2026, 11 courses
 had EA full on the first day while ABQ had 10% or more room, 10 of them under
 90% full pooled; in Fall 2026, 4, CLST 1110 among them with 68 waiting for EA
-and 217 open ABQ seats (ISSUES.md M36). The pooled demand is still the right
+and 217 open ABQ seats (ISSUES E33). The pooled demand is still the right
 forecast target; the recommendation needs to say which delivery is short.
 
 ## Lessons From the Retired Experiments

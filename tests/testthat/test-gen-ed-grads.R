@@ -777,7 +777,7 @@ test_that("the cohort records how each graduate arrived at UNM, read off the stu
   expect_setequal(unique(cohort$entry_standing), "first_time")
 
   # How they arrived is the table's mark on the first term, never a
-  # classification (ISSUES I92): marking GG_IN1's Fall 2020 a transfer's
+  # classification (ISSUES D4): marking GG_IN1's Fall 2020 a transfer's
   # arrival moves them, and calling every class-list row Senior, or the first
   # term a Junior's, moves nobody.
   st <- cedar_student_terms_gg

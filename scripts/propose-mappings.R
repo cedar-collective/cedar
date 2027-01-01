@@ -65,7 +65,7 @@ src_dept <- validate_source_departments(read_institution_file("source_department
 pre_major_code_pattern <- "^F[A-Z]"
 # Read the exports the transform reads. The repository's data/ can hold an
 # older copy than the shared data directory, and proposing from it misses every
-# code that arrived since (it missed FRAD, ISSUES I7's Radiologic Sciences).
+# code that arrived since (it missed FRAD, the Radiologic Sciences pre-major).
 source_dir <- if (!is.na(j)) args[j + 1] else
   if (nzchar(Sys.getenv("CEDAR_DATA_DIR"))) Sys.getenv("CEDAR_DATA_DIR") else cedar_data_dir
 academic_studies <- qs2::qs_read(file.path(source_dir, "academic_studies.qs"))

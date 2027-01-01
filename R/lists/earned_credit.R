@@ -8,8 +8,8 @@
 #
 # grades.R's header still calls `passing_grades` the credit-earning grades.
 # It is projection model source, so that comment is corrected the next time
-# grades.R changes for another reason (ISSUES I107).
+# grades.R changes for another reason.
 #
 # The repeat forms (RA+ to RD-) are left out until the registrar's rule for a
-# repeated course's credit is known (ISSUES I107).
+# repeated course's credit is known.
 GRADES_EARN_CREDIT <- c(passing_grades, "C-", "D+", "D", "D-")

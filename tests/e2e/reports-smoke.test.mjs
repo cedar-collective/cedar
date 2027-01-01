@@ -249,7 +249,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
     // Graduation and Retention share one built result across every session.
     // This session began on the home page, as the warm-up's did, so on a fresh
     // process their first read happened with the tab closed. A page that kept
-    // that "not ready" for everyone stays blank here (ISSUES I75).
+    // that "not ready" for everyone stays blank here.
     await withStep(page, ['smoke'], 'Pages that share results build after a start on another page', async () => {
       for (const [nav, slug, ns, outputs] of [
         ['Graduation', 'graduation', 'graduation-', ['groups-plot', 'groups-latest']],
@@ -591,7 +591,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         await setShinyInput(page, 'dept_trends-mcu_list_taught_by', 'outside');
         // Wait for the list itself, not for an idle page: an idle page cannot
         // tell a server that has finished from one that has not started
-        // (ISSUES I96). On a timeout, say what the list holds and what the
+        // (ISSUES D22). On a timeout, say what the list holds and what the
         // control shows: a control back on "all" is the page resetting the
         // choice, a control still on "outside" a server that never answered.
         const emptied = await waitForCondition(page, (id) => {
@@ -694,7 +694,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         'Low Enrollment is its own page under Courses');
 
       // A subject picked first stays when a department that teaches it is
-      // picked, and goes when one that does not is (I159).
+      // picked, and goes when one that does not is.
       const pick = async (id, values) => {
         await page.evaluate((i, v) => { document.getElementById(i).selectize.setValue(v); }, id, values);
         await waitForIdle(page);
@@ -850,7 +850,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await setInput(page, 'seatfinder-sf_term', [synthetic ? '202580' : TERM]);
       await setIfPresent(page, 'seatfinder-sf_dept', [DEPT]);
       // The synthetic run expects HIST 3010, an upper-division 4-digit course.
-      // It classified as 'lower' until ISSUES.md I5 was fixed.
+      // It once classified as 'lower'.
       await setInput(page, 'seatfinder-sf_level', ['upper']);
       await click(page, 'seatfinder-sf_button');
       await waitForOutput(page, 'Open Seats output', [
@@ -887,8 +887,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await setInput(page, 'cancellations-cn_campus', CAMPUSES);
       await setInput(page, 'cancellations-cn_term', [TERM]);
       await setIfPresent(page, 'cancellations-cn_dept', [synthetic ? 'PSYC' : DEPT]);
-      // PSYC 3200 is upper-division; it classified as 'lower' until ISSUES.md
-      // I5 was fixed.
+      // PSYC 3200 is upper-division; it once classified as 'lower'.
       await setInput(page, 'cancellations-cn_level', ['upper']);
       await click(page, 'cancellations-cn_button');
       await waitForOutput(page, 'Cancellations output', [
@@ -970,7 +969,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         { type: 'plotly', id: 'headcount-grad_plot' },
       ]);
       // The strip says what was counted, read off the run, and that a
-      // department is its programs' own department (ISSUES I15, fixed).
+      // department is its programs' own department (fixed).
       const scope = await page.$eval('#headcount-scope_summary', (el) => el.textContent);
       // ...and names the codes behind the department, as Dept Trends does.
       for (const part of ['Counting', 'Campus', 'Terms', 'Department', "the program's owning department",
@@ -979,7 +978,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       }
     });
 
-    // A program picked while the server is still rewriting its list (I154). The
+    // A program picked while the server is still rewriting its list. The
     // pick is made in the box, at the moment the refill arrives: the latest a
     // reader can make one, and later than the server knew of.
     await withStep(page, ['headcount'], 'Headcount keeps a program picked while its list is rewritten', async () => {
@@ -1085,7 +1084,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         }
       }
 
-      // The drops chart and the class-list table moved to Overview (M49).
+      // The drops chart and the class-list table moved to Overview.
       await clickSubTabIn(page, 'cr_tabs', 'Overview');
       await waitForOutput(page, 'Course Dynamics drops and term table', [
         { type: 'plotly', id: 'cr_enrollment_drop_plot' },
@@ -1130,7 +1129,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await clickSubTabIn(page, 'cr_downstream_view', 'Coming Back');
       await waitForIdle(page, { timeout: 180000 }).catch(() => {});
       // The outcome-split persistence table shares the trend's definition of
-      // "returned" (ISSUES.md I17); it renders before the trend is run.
+      // "returned"; it renders before the trend is run.
       await waitForOutput(page, 'Course Dynamics persistence by outcome', [
         { type: 'plotly', id: 'cr_persistence_plot' },
         { type: 'reactable', id: 'cr_outcomes_persistence' },
@@ -1220,7 +1219,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await setInput(page, 'cr_ret_by_instructor', true);
       await setInput(page, 'cr_ret_min_n', 1);
       // Ticking the box must not re-render the course-only result as an
-      // instructor split before Run (ISSUES.md I49).
+      // instructor split before Run.
       await waitForIdle(page, { timeout: 60000 }).catch(() => {});
       const earlyErrors = await page.evaluate(() =>
         [...document.querySelectorAll('#cr_retention_results.shiny-output-error, #cr_retention_results .shiny-output-error')]

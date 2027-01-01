@@ -89,7 +89,7 @@ build_course_similar_students <- function(student_terms, attempts, applicants, o
   cone_opt <- .similar_cone_opt(opt, comparison, attempts, "build_course_similar_students")
   # The members, their cells and their courses are the same for the three
   # readings below (every course, every course term by term, this course's
-  # instructors): built once and read three times (ISSUES M68).
+  # instructors): built once and read three times.
   prepared <- prepare_course_similar_students(student_terms, attempts, applicants, cone_opt, programs)
   courses <- get_course_similar_students(student_terms, attempts, applicants, cone_opt, programs, prepared)
   min_n <- as.integer(opt$min_n %||% COURSE_SIMILAR_MIN_N)

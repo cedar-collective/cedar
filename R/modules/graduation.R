@@ -198,7 +198,7 @@ graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINE
 # students took is read against their own degree plan
 # (degree_program_plan_courses()), by the plans' own course codes: the page's
 # tables hold no course-code table to resolve a renamed course through
-# (ISSUES M105).
+# (ISSUES U47).
 graduation_standing_job <- function(tables, level, campus, college = NULL, dept_code = NULL, term_type = "fall") {
   .graduation_check_tables(tables)
   scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)

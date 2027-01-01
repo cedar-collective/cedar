@@ -44,7 +44,7 @@
 # decides whether the next step runs. They differ in one case: a fetch that
 # brought some of the requested reports and not others (PARTIAL) is an error to
 # report, and the tables built from the reports that did arrive are still
-# rebuilt (ISSUES.md I33, I43).
+# rebuilt.
 PIPELINE_SUCCESS=true
 REFRESH_CAN_CONTINUE=true
 PIPELINE_START=$SECONDS
@@ -229,7 +229,7 @@ fi
 [[ -z "$END_TERM" ]] && { END_TERM="$START_TERM"; log_warning "No end term specified, using START_TERM: $END_TERM"; }
 # The default is the registry's daily reports. A report production mrgather
 # cannot fetch must not be daily: asking for the applicants report by default
-# stopped every scheduled refresh from 2026-10-24 (ISSUES.md I43).
+# stopped every scheduled refresh from 2026-10-24.
 # shellcheck disable=SC2207
 [[ ${#REPORTS[@]} -eq 0 ]] && { REPORTS=($(report_daily_codes)); log_warning "No reports specified, using the default: ${REPORTS[*]}"; }
 
@@ -364,7 +364,7 @@ TODAY=$(date +%Y%m%d)
 # The fetch is stopped, and its container removed, when it runs past this many
 # seconds, or at once when MyReports asks for a 2FA code and nobody is at a
 # terminal to type one: mrgather waits at that prompt for ever, and the
-# 2026-10-11 cron run sat there for 12 days (ISSUES.md I32). The prompt text is
+# 2026-10-11 cron run sat there for 12 days. The prompt text is
 # mrgather's own (mrgather.js); if it changes, the time limit still ends the run.
 FETCH_TIME_LIMIT="${CEDAR_FETCH_TIME_LIMIT:-7200}"
 FETCH_POLL_SECONDS=5
@@ -390,7 +390,7 @@ SKIP_FETCH=true
 # parse-data.R matches files on (report_specs$<report>$filename_sig). The two
 # drifted once, when the signatures were typed here (`deg` looked for
 # "*Degrees*" against files named Graduates_and_Pending_Graduates), and the
-# skip check could not fire for three of five reports (ISSUES.md I2);
+# skip check could not fire for three of five reports;
 # test-data-update-pipeline.R now fails when the registry and the specs differ.
 report_file_glob() {
     local signature
@@ -429,7 +429,7 @@ fi
 # browser profile, and mrgather clears that profile's lock as it starts (a
 # fetch stopped part-way leaves one behind), so nothing but this keeps a
 # second browser out of the profile, and a second set of exports out of the
-# folder, that another fetch is using (ISSUES.md M66). Asked of docker, not
+# folder, that another fetch is using. Asked of docker, not
 # kept in a file: a fetch that died leaves no container, so nothing to clear.
 FETCH_OTHER=""
 if [[ "$SKIP_FETCH" != true && "$DRY_RUN" != true ]]; then
@@ -491,7 +491,7 @@ fi
 
 # mrgather can exit 0 having downloaded nothing, or only some reports: a
 # MyReports login timeout, or a crash after a download timed out, is reported
-# and the run still "completes" (ISSUES.md I33). So the fetch is judged by its
+# and the run still "completes". So the fetch is judged by its
 # files: a requested report with no file from today did not arrive, whatever
 # the exit status. The reports that did arrive go on to parse and transform;
 # the others keep their tables.
@@ -741,8 +741,8 @@ else
         # The cedar-projections service: the deployed image and data mount, and
         # the only writable output/ in the stack. Not cedar-shiny with a CLI
         # --volume -- Compose keeps the app's read-only mount, so that build
-        # could never write and reported a "stale lock" on every run
-        # (ISSUES.md I19). The same command as the deploy's gate. Host UID owns
+        # could never write and reported a "stale lock" on every run.
+        # The same command as the deploy's gate. Host UID owns
         # the consumed request and artifacts.
         run_cmd /usr/bin/docker compose -f "$DOCKER_COMPOSE_FILE" run --rm --no-deps -T \
             --user "$(id -u):$(id -g)" cedar-projections \

@@ -3,14 +3,14 @@
 # Contract: docs/developers/student-terms.md. Fixture: ST01, eleven students,
 # each guarding one rule. Mutation checks recorded 2026-11-03 — each of these
 # breaks the named assertion when reintroduced:
-#   enrolled = registered only                -> ST_A enrolled/returned (I44)
+#   enrolled = registered only                -> ST_A enrolled/returned
 #   a DW counted as a DFW grade               -> ST_H dfw_grades
 #   every Major row as primary                -> ST_G primary_major_code
 #   class list winning precedence             -> ST_F classification
 #   Summer as a return term                   -> ST_D returned
 #   returned FALSE past the settled edge      -> ST_I returned NA
 #   a return judged into a term with no pull  -> gap test, ST_A return_observable
-#   retention reading registered rows only    -> I44 cross-tab, ret_1 0.2 not 0.3
+#   retention reading registered rows only    -> return cross-tab, ret_1 0.2 not 0.3
 
 context("Student terms")
 
@@ -25,7 +25,7 @@ test_that("one row per student-term with any class-list row or declaration, pinn
   expect_false(any(STUDENT_TERMS_BANNED_COLUMNS %in% names(st)))
 })
 
-test_that("ST_A: a late withdrawal next term is enrolled, so the student returned (I44)", {
+test_that("ST_A: a late withdrawal next term is enrolled, so the student returned", {
   st <- st01()
   a80 <- student_term_row(st, "ST_A", 202080L)
   expect_true(a80$enrolled)
@@ -102,7 +102,7 @@ test_that("ST_G: the primary major is the first Major row by code, and every dec
   expect_false(g$is_pre_major)
 })
 
-test_that("ST_H: late drops are withdrawals, never DFW grades, and their credits were attempted (I151)", {
+test_that("ST_H: late drops are withdrawals, never DFW grades, and their credits were attempted", {
   st <- st01()
   h <- student_term_row(st, "ST_H", 202010L)
   expect_equal(h$class_list_rows, 3L)
@@ -114,11 +114,11 @@ test_that("ST_H: late drops are withdrawals, never DFW grades, and their credits
   # its section is not in the fixture's schedule, so the class list's 3 stands.
   expect_equal(h$attempted_unm_credits, 9)
   expect_equal(h$withdrawn_unm_credits, 3)
-  # The C- is DFW in a rate and still earns its credits (I107): A + C-.
+  # The C- is DFW in a rate and still earns its credits: A + C-.
   expect_equal(h$completed_unm_credits, 6)
 })
 
-test_that("a late withdrawal the class list zeroes counts at its section's credits (I151)", {
+test_that("a late withdrawal the class list zeroes counts at its section's credits", {
   # Banner zeroes a late drop's credits; the section's fixed value is what the
   # student attempted, as census credit hours count it (filter_sch_rows()).
   hist <- student_term_row(test_student_terms, "H11-SP10-022", 202010L)
@@ -131,7 +131,7 @@ test_that("a late withdrawal the class list zeroes counts at its section's credi
   expect_error(build_student_terms(test_students_st, test_programs_st, test_degrees_st), "cedar_sections")
 })
 
-test_that("ST_L: a course withdrawn from on two campuses counts once, and one still registered never (I151)", {
+test_that("ST_L: a course withdrawn from on two campuses counts once, and one still registered never", {
   st <- suppressMessages(build_student_terms(st_late_campuses, NULL, NULL, test_sections,
                                              edges = list(last_enrolled_complete = 202010L)))
   l <- student_term_row(st, "ST_L", 202010L)
@@ -224,7 +224,7 @@ test_that("credit position is a running total over the student's terms", {
   expect_equal(k80$unm_credits_entering, 3)
   expect_equal(k80$cumulative_attempted_unm_credits, 6)
   # ST_K passed both courses (A, B), so the completed total runs beside it;
-  # ST_H's C- earns its credits (I107) and the late drop (DW) earns none.
+  # ST_H's C- earns its credits and the late drop (DW) earns none.
   expect_equal(k10$cumulative_completed_unm_credits, 3)
   expect_equal(k80$cumulative_completed_unm_credits, 6)
   expect_equal(student_term_row(st, "ST_H", 202010L)$cumulative_completed_unm_credits, 6)
@@ -277,7 +277,7 @@ test_that("the credit window opens with the class lists, not with the programs",
   expect_false(any(st$timeline_valid[st$student_id == "ST_A"]))
 })
 
-test_that("ST01: a student the class lists do not hold whole is not readable (ISSUES I126)", {
+test_that("ST01: a student the class lists do not hold whole is not readable", {
   # ST_I first registers in 202110, inside the window, and the class lists
   # hold no completed credit for them (that term is ungraded). Their pull's
   # UNM total is the test: more than a term's load (18) ahead of the class
@@ -303,7 +303,7 @@ test_that("ST01: a student the class lists do not hold whole is not readable (IS
 })
 
 # ST02 (fixtures/designed_test_data.R): classification at the start of the term.
-test_that("ST02: a term's classification is where its previous term at the level left the student (I92)", {
+test_that("ST02: a term's classification is where its previous term at the level left the student (ISSUES D4)", {
   st <- st02()
   at <- function(sid, term) student_term_row(st, sid, term)
   expect_equal(nrow(st), 12L)
@@ -331,7 +331,7 @@ test_that("ST02: a term's classification is where its previous term at the level
   expect_equal(at("ST2_C", 202080L)$classification_source, "no_earlier_term")
 })
 
-test_that("ST02: a pull is after its term's grades only when most of its rows carry them (I92)", {
+test_that("ST02: a pull is after its term's grades only when most of its rows carry them (ISSUES D4)", {
   # Academic studies' Spring 2020 pull loses its term credits: the class list's graded pull is read.
   ungraded <- dplyr::mutate(test_programs_st02, sem_credits_earned = NA_real_)
   expect_equal(student_term_row(st02(programs = ungraded), "ST2_A", 202080L)$student_classification,
@@ -347,7 +347,7 @@ test_that("ST02: a pull is after its term's grades only when most of its rows ca
     "sem_credits_earned")
 })
 
-test_that("ST02: a page shows a first term as New students and an unknown start as Not known (I92)", {
+test_that("ST02: a page shows a first term as New students and an unknown start as Not known (ISSUES D4)", {
   st <- st02()
   rows <- dplyr::distinct(test_students_st02, student_id, term) %>% dplyr::mutate(term = as.integer(term))
   shown <- attach_student_descriptions(rows, st, "student_classification")
@@ -367,7 +367,7 @@ test_that("ST02: a page shows a first term as New students and an unknown start 
                "classification_source")
   expect_error(shown_classification("Junior", "guessed"), "not a classification source")
   # A previous term whose pull left the classification blank is not known,
-  # never a group with no name (I130).
+  # never a group with no name.
   expect_equal(shown_classification(c("Junior", "", ""), c("previous_term", "previous_term", "first_term_transfer")),
                c("Junior", CLASSIFICATION_NOT_KNOWN, CLASSIFICATION_FIRST_TERM))
 })
@@ -462,13 +462,13 @@ test_that("class lists alone build a table in which no row is declared", {
                              student_id, term, enrolled, returned_next_regular_term, return_observable))
 })
 
-# ── I44: one definition of a return, read by Retention and Roadblocks ────────
+# ── One definition of a return, read by Retention and Roadblocks ────────
 # HIST 1110 at ABQ in Spring 2020: ten students. ST_A withdrew late next term
 # (enrolled), ST_K registered, ST_J graduated that term; ST_B (early drop),
 # ST_C (waitlist), ST_D (Summer only), ST_E (declared, no class list) and the
 # rest did not return. Retention's ret_1 and one minus Roadblocks' pass
 # stop-out rate are the same 3 of 10, because both read this table.
-test_that("Retention and Roadblocks agree on who returned, through the table (I44)", {
+test_that("Retention and Roadblocks agree on who returned, through the table", {
   st <- st01()
   trend <- suppressMessages(get_retention_trend(
     test_students_st,

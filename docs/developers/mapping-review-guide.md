@@ -126,7 +126,7 @@ confirmed it (`status`).
   the Academic Studies `Program` field ("BS Pre-Exercise Science") and award no
   degrees. Branch-campus "Pre-" programs ("AS Pre-Engineering") are associate
   degrees students are admitted to, not pre-majors — and the degrees export
-  carries no associate degrees, so "no degrees" is no evidence there (ISSUES I18).
+  carries no associate degrees, so "no degrees" is no evidence there (ISSUES D6).
 - **`leads_to`** translates a pre-major to its major and nothing else. **Look
   for** a target whose name is not the pre-major's own degree.
 - **`accelerated_online`** marks a program whose students are taught in
@@ -189,15 +189,14 @@ Learn these and most problems become visible on sight.
 
 **1. A code with no department.** Since ADR-002 Stage 3 an unconfirmed code has
 no unit (`NA`) and appears on Admin > Mappings. Before then it got a department
-named after itself, which no report could tell from a real one (ISSUES I7);
+named after itself, which no report could tell from a real one;
 EC-14 fails if that fallback returns.
 
 **2. A prefix assumption.** Any rule keyed on the first letter of a code is a
 guess about naming, not a fact about programs: F did not mark every pre-major,
 and not every "Pre-" program is one. Check `pre_major_basis`: `programs_csv`
 means the file decided; `name_prefix` means the code has no row and Banner's
-name was used. A concentration is never a pre-major, whatever its name
-(ISSUES.md I21).
+name was used. A concentration is never a pre-major, whatever its name.
 
 **3. A drifted name.** `FMDL` is "Medical Laboratory Science", `MEDL` is
 "Medical Laboratory Sciences". Anything matching programs by name splits that
@@ -228,7 +227,7 @@ f$programs |> dplyr::filter(is_pre_major == "TRUE", !nzchar(leads_to)) |>
 cedar_programs |> dplyr::filter(pre_major_basis == "name_prefix") |>
   dplyr::count(major_code, program_name, sort = TRUE)
 
-# Does a "pre-major" award degrees? If so it is not one (main campus only: I18)
+# Does a "pre-major" award degrees? If so it is not one (main campus only: ISSUES D6)
 cedar_degrees |>
   dplyr::filter(major_code %in% f$programs$program_code[f$programs$is_pre_major == "TRUE"]) |>
   dplyr::count(major_code, sort = TRUE)

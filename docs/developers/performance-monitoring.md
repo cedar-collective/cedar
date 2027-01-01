@@ -26,7 +26,7 @@ stretches, and only the last is the analysis:
 The report's own timer sees only the last. On 2026-11-25 a Dept Dashboard link
 that read its cached result in 0.17 seconds took 30 on production: the process
 had been restarted that morning, and the time was the session starting while R
-compiled the server code it was running for the first time (ISSUES I81). So
+compiled the server code it was running for the first time. So
 find the stretch before profiling anything.
 
 **On production.** The files under the data directory give one session's
@@ -170,14 +170,14 @@ profile; the rows are there all the same. The wrapper's own call is
 - **Compare sessions line by line.** What a process does once shows as lines
   the first session's profile has and the second's has not. That is how the
   Headcount module's choices, built by the first session and read by the
-  rest, were found (ISSUES M75).
+  rest, were found (ISSUES U32).
 - **Compare like with like, and more than one process.** The first reading
-  of M75 set a process that had also built ten courses ahead beside ones that
+  of ISSUES U32 set a process that had also built ten courses ahead beside ones that
   had not, and took one run for the size of the saving: two seconds, where
   three processes before and three after gave a third of one.
 - **A profile names a file by its base name.** `headcount.R#195` is a line of
   `R/modules/headcount.R` or of `R/branches/headcount.R`; open both before
-  saying what a line is. M75's first reading took a line of the branch for
+  saying what a line is. A first reading took a line of the branch for
   the module's download control.
 - **A stall in an unlikely place may be a garbage collection.** The recipe's
   `Rprof()` does not record collections, so a second spent collecting is
@@ -196,7 +196,7 @@ profile; the rows are there all the same. The wrapper's own call is
   Shiny Server starts the R process on the first request, so a container
   just started or restarted logs nothing until the page is asked for:
   request it (`curl`), then wait.
-- **A process's first session costs more than its later ones** (ISSUES M75).
+- **A process's first session costs more than its later ones** (ISSUES U32).
   Profile the first for what a restart adds, and the third for what every
   reader pays.
 - **The profiler's own cost was within the noise**: later sessions started in

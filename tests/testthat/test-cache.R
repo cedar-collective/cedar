@@ -433,7 +433,7 @@ test_that("dept dashboard cache key differs by term, campus, date, the mapping f
 
 test_that("every loader hashes the tables the same way: the mapping files fold into a unit table's hash, a table not loaded is left out", {
   # global.R and the cache-warming scripts both call cedar_table_cache_hashes(),
-  # so a dashboard a script saves sits under the key the app asks for (ISSUES I69).
+  # so a dashboard a script saves sits under the key the app asks for.
   dir <- withr::local_tempdir()
   tables <- c("cedar_registrations", "cedar_sections", "cedar_programs", "cedar_degrees")
   fingerprints <- lapply(stats::setNames(tables, tables), function(name) {

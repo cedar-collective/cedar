@@ -93,7 +93,7 @@
 #   HP01 — cedar_programs_hp (21 rows). Named population groups resolving to
 #          Banner codes: a group lists declared codes (population_groups.csv)
 #          and reaches its pre-majors through programs.csv leads_to, never a
-#          name (ISSUES I7, M56). Used by test-population-groups.R.
+#          name. Used by test-population-groups.R.
 #          Radiologic Sciences: RADS declared (2) + FRAD pre-major (3) — FRAD
 #            leads to RADS; a group listing RADS alone, with no leads_to, would
 #            lose 3 of 5 students.
@@ -147,20 +147,20 @@
 #          A campus-blind grouping reports a single 0.75 and hides both facts.
 #
 #   WL02 — cedar_registrations_wlterm (7 rows). PSYC 1110 across Fall 2020 and
-#          Spring 2021: waiting is per term (ISSUES.md I16). Pinned: ABQ Fall
+#          Spring 2021: waiting is per term. Pinned: ABQ Fall
 #          2020 waiting 2, ABQ Spring 2021 waiting 1, EA Spring 2021 waiting 1.
 #   WL01 — cedar_registrations_wlmkt (13 rows). PSYC 1110, Fall 2020, a waitlist in
 #          the pooled ABQ+EA projection market. 7 students carry a waitlist row;
 #          2 are waiting in the market. The canonical per-campus rule alone
 #          counts 4: it also keeps a student holding an EA seat and an early
-#          drop already on the class list (ISSUES.md I27).
+#          drop already on the class list.
 #
 #   IS01 — cedar_sections_intersession (3 rows) + cedar_registrations_intersession
 #          (7 rows). BIOL 1140, Fall 2020, with a December intersession section
 #          at EA, pulled before it began. Projections leave intersession out:
 #          class-list total 4, first day 4, seats 50. Read as a regular
 #          session it makes the first day unknown, the seats 65 and the
-#          class-list total 5 (ISSUES.md I28, I35).
+#          class-list total 5.
 #
 #   RW01 — cedar_registrations_rw (18 rows) + cedar_programs_rw (9 rows). Fall 2020
 #          students and their Spring 2021 registration, both pulled 2020-11-20.
@@ -179,7 +179,7 @@
 #
 #   ST02 — cedar_registrations_st02 (12 rows) + cedar_programs_st02 (5 rows).
 #          Five students ST2_A..ST2_E, settled through Fall 2020: the
-#          classification at the start of each term (ISSUES I92). 12
+#          classification at the start of each term (ISSUES D4). 12
 #          student-terms: 4 read from the previous term, 2 first terms (1 first-time, 1 transfer), 4 with
 #          no earlier term on record, 2 whose previous term has no graded pull.
 #
@@ -331,7 +331,7 @@
 #   student's college is their primary major's -- EC14-A Pharmacy, EC14-B Arts
 #   & Sciences on every row, minors included -- and EC14-C, whose major is
 #   undecided, takes Banner's Translated College (Fine Arts), labelled "banner".
-#   Concentrations are not majors (ISSUES.md I21): EC14-A, a pre-major, also
+#   Concentrations are not majors: EC14-A, a pre-major, also
 #   holds a "Pre-Law" concentration, which is not a pre-major and keeps its
 #   name; EC14-C's "History" concentration gets no program code from its name,
 #   so it is never the History major.
@@ -340,15 +340,15 @@
 #   Two departments each own a major named "Engineering" at 202110: ENG (three
 #   students) and the branch unit ASPE (two). A department is the rows whose
 #   own dept_code it is: ASPE has 2 majors, ENG 3. Matching by program name
-#   gave ASPE all 5 (ISSUES I15). EC16-E1 also holds an ENG minor named
-#   "Engineering": Headcount offers it under ENG only (ISSUES M55).
+#   gave ASPE all 5. EC16-E1 also holds an ENG minor named
+#   "Engineering": Headcount offers it under ENG only.
 #
 # RN01 (separate cedar_sections_rn / cedar_registrations_rn tables, read with
 #   institution/demo/course_code_history.csv): course codes that succeed one another,
 #   for the course dimension (ADR-001 step 4). Eleven codes, seven courses.
 #   SOC 371 (Spring 2020, section RN01A) is SOCI 371 on its class list and on
 #     the Fall 2020 schedule: the subject rename, confirmed. SOCI 371's history
-#     starts Spring 2020, not Fall 2020 (I45 in miniature).
+#     starts Spring 2020, not Fall 2020.
 #   SOC 250 -> SOCI 250 (the subject rename) -> SOCI 2315 (a confirmed
 #     renumbering, Spring 2021): a two-step chain. Three codes, one course,
 #     "Social Problems", Spring 2020 to Spring 2021.
@@ -408,7 +408,7 @@
 #   stopped_out + direct    : STU-HD-SP1-005..039    (implicit: 202010 only, no degree, no other major)
 #   never_declared          : STU-HP-FA1-001..008, STU-HP-SU1-001
 #
-# EC-38 (ISSUES I38, I53): a pre-major named unlike its major. FFDA ("FDMA")
+# EC-38: a pre-major named unlike its major. FFDA ("FDMA")
 #   leads to FDMA ("Film and Digital Arts"); 4 program rows, dept FDMA.
 #   STU-FDMA-PRE-001 declares the major (pre_major entry, not a major change);
 #   STU-FDMA-PRE-002 never does (left_undeclared).
@@ -1852,7 +1852,7 @@ cedar_sections_topics <- dplyr::bind_rows(
 )
 
 # =============================================================================
-# CEDAR_SECTIONS_SCHEDULE — SC01, Low Enrollment's schedule check (ISSUES.md I36)
+# CEDAR_SECTIONS_SCHEDULE — SC01, Low Enrollment's schedule check
 # =============================================================================
 # Spring 2021 as a schedule nobody has registered for (enrolled 0), beside each
 # course's earlier offerings. get_enrollment_concerns() must find same-season
@@ -2760,7 +2760,7 @@ cedar_programs <- bind_rows(
     inst_credits_attempted = c(12L, 60L, 90L, 12L, 45L)
   ),
 
-  # --- EC-38: a pre-major whose name differs from its major (ISSUES.md I38) ---
+  # --- EC-38: a pre-major whose name differs from its major ---
   # The pre-major code FFDA is named "FDMA"; the major FDMA is named "Film
   # and Digital Arts". Only leads_to (FFDA -> FDMA) ties them.
   # STU-FDMA-PRE-001: 202010 pre-major (FFDA) → 202080 declared (FDMA)
@@ -3023,8 +3023,8 @@ gen_ed_assoc_programs <- cedar_programs[0, ] %>%
     inst_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     sem_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     inst_credits_attempted = c(30, 24, 12, 15, 18),
-    inst_credits_earned = NA_real_,   # no pull total on record (ISSUES I126)
-    sem_credits_earned = NA_real_,    # pulled before the term's grades (ISSUES I92)
+    inst_credits_earned = NA_real_,   # no pull total on record
+    sem_credits_earned = NA_real_,    # pulled before the term's grades (ISSUES D4)
     program_id = paste0("GE-PROG-", 1:5),
     program_classification = c("Major", "Major", "Major", "Major", "Major"),
     student_classification = c("Sophomore", "Sophomore", "Freshman", "Freshman", "Freshman"),
@@ -3226,7 +3226,7 @@ cedar_programs_mc <- dplyr::bind_rows(
 #
 #   - DS_E1 takes STAT 245 in 202280, settled but past the graded edge (202260
 #     in ds01_edges). Continued, not graded yet. Counting continuation only to
-#     the grade edge made them a non-continuer (ISSUES I56).
+#     the grade edge made them a non-continuer.
 #   - DS_C2 takes STAT 245 four regular terms after STAT 145: outside the
 #     default three-term window, so not a continuer.
 #   - DS_R1 takes STAT 145 in 202210: the window runs past the settled edge,
@@ -3527,7 +3527,7 @@ cedar_registrations_mcret <- dplyr::bind_rows(
 # ── WL01 — a waitlist in a pooled two-campus market ──────────────────────────
 # Enrollment projections pool ABQ and EA into one course market and add the
 # students still waiting when a saturated term closed to that market's
-# class-list total (ISSUES.md I27). A student is waiting in the market only
+# class-list total. A student is waiting in the market only
 # when they are on neither campus's class list. PSYC 1110, Fall 2020:
 #
 #   student  rows                       waiting in the ABQ+EA market?
@@ -3569,7 +3569,7 @@ cedar_registrations_wlmkt <- dplyr::bind_rows(
 )
 
 # ── WL02: waiting is per term ────────────────────────────────────────────────
-# ISSUES.md I16: get_bottlenecks() matched waitlisted against registered rows
+# Get_bottlenecks() matched waitlisted against registered rows
 # by student, campus and course with no term, so a seat in any later term
 # erased earlier waiting, and a student waiting in two terms counted once.
 # PSYC 1110:
@@ -3756,8 +3756,8 @@ cedar_registrations_rw <- dplyr::bind_rows(
     student_classification = classification, residency = "Resident",
     is_pre_major = FALSE, academic_standing = standing, time_status = "FT",
     sem_gpa = 3.0, as_of_date = as.Date("2020-11-20"),
-    inst_credits_earned = NA_real_,  # no pull total on record (ISSUES I126)
-    # A continuing student, pulled before the term's grades (ISSUES I92).
+    inst_credits_earned = NA_real_,  # no pull total on record
+    # A continuing student, pulled before the term's grades (ISSUES D4).
     student_population = "Continuing Student", sem_credits_earned = NA_real_
   )
 }
@@ -3780,7 +3780,7 @@ cedar_programs_rw <- dplyr::bind_rows(
 # student_levels.csv and campuses.csv translate them.
 #
 #   student  rows                                          the rule it guards
-#   ST_A     RE 202010 A; 202080 only a DW                 a late withdrawal is enrolled; returned TRUE (I44)
+#   ST_A     RE 202010 A; 202080 only a DW                 a late withdrawal is enrolled; returned TRUE
 #   ST_B     RE 202010 A; 202080 only a DR                 early drop: row present, enrolled FALSE, returned FALSE
 #   ST_C     RE 202010 A; 202080 only WL                   waitlisted_only; returned FALSE
 #   ST_D     RE 202010 A and RE 202060 only                Summer skipped: returned FALSE
@@ -3790,7 +3790,7 @@ cedar_programs_rw <- dplyr::bind_rows(
 #                                                          newest pull read; programs wins; conflict TRUE
 #   ST_G     RE 202010; Majors BB and AA, a Minor           primary major AA (first by code); 3 declarations
 #   ST_H     RE 202010 A, RE C-, DW                         dfw_grades 1, late_withdrawals 1, graded_rows 2
-#                                                           attempted 9 (3 of them withdrawn, I151)
+#                                                           attempted 9 (3 of them withdrawn)
 #   ST_I     RE 202110 only                                 return not observable: NA, never FALSE
 #   ST_J     RE 202010 A, degree awarded 202010             degree_awarded TRUE, returned FALSE
 #   ST_K     RE 202010 and 202080, no programs rows         description and primary major (SPAN, resolved through programs.csv) from the class list; declared FALSE
@@ -3852,10 +3852,10 @@ cedar_registrations_st <- dplyr::bind_rows(
     academic_standing = standing, time_status = "FT", sem_gpa = sem_gpa,
     as_of_date = as.Date(as_of),
     # The pull's UNM credit earned: NA, no total on record, unless a test
-    # gives one (ISSUES I126).
+    # gives one.
     inst_credits_earned = inst_earned,
     # Who the student was that term, and the term's credits earned: NA on a
-    # pull taken before the term's grades (ISSUES I92).
+    # pull taken before the term's grades (ISSUES D4).
     student_population = population, sem_credits_earned = sem_earned
   )
 }
@@ -3873,7 +3873,7 @@ cedar_degrees_st <- tibble::tibble(
   degree = "BA", major_code = "HIST", major = "HIST", program_name = "History"
 )
 
-# ── ST02 — classification at the start of the term (ISSUES I92) ─────────────
+# ── ST02 — classification at the start of the term (ISSUES D4) ─────────────
 # build_student_terms()'s student_classification: where the student stood
 # when the term began, the end of their previous term at the same level, read
 # from a report pulled after that term's grades (academic studies first). The
@@ -3924,7 +3924,7 @@ cedar_programs_st02 <- dplyr::bind_rows(
 
 # ── RP01 — next-term return: one definition for persistence and retention ───
 # Fixture for next_term_persistence() / get_course_persistence() and their
-# agreement with get_retention_trend() (ISSUES.md I17).
+# agreement with get_retention_trend().
 #
 # "Returned next term" means registered anywhere at UNM in the next fall or
 # spring, OR graduated between the course term and that term. The persistence
@@ -4139,7 +4139,7 @@ cedar_student_terms_gg <- tibble::tribble(
 #   CT_B  starts 202010 = the FIRST term in the fixture data, so their earlier
 #         coursework is invisible -> timeline_valid = FALSE on the table.
 #   CT_C  no program record at all -> transfer block 0, total == unm.
-#   CT_D  (ISSUES I125) two undergraduate terms from 202080, 12 credits each;
+#   CT_D two undergraduate terms from 202080, 12 credits each;
 #         an undergraduate pull with the pair 24/84 (60 brought, attempted and
 #         earned), then two later graduate pulls whose own pairs are 6/6 and
 #         12/12. Read at UG the block is 60; read across every level the
@@ -4335,7 +4335,7 @@ cedar_population_pcc <- tibble::tibble(
 #
 #   SPLIT      a table whose older terms were hashed in a different ID space.
 #              Joins perfectly in the recent term, not at all in the old ones.
-#              This is the real defect (ISSUES.R I1 in production).
+#              This happened in production.
 #   PARTIAL    a table covering a wider population — applicants who never
 #              enrolled. Matches partway in EVERY term and never zero. Must NOT
 #              be reported as split.
@@ -4537,7 +4537,7 @@ cedar_sections_course_history <- dplyr::bind_rows(cedar_sections_course_history,
   cedar_sections_regstats %>% dplyr::filter(subject_course == "SOCI 101", term == 202080L) %>%
     dplyr::mutate(crn = "EC11B-NOMATCH", section_id = "EC11B-NOMATCH"))
 
-# EC-11c (ISSUES.md I28) — a session that had not begun when the class list was
+# EC-11c — a session that had not begun when the class list was
 # pulled. SOCI 100 ABQ 202180 keeps its EC-11 full-term section (10 registered,
 # begun 2021-01-15; first day 8, the last two having registered after it) and
 # gains a second-half section of 30 that begins 2022-03-01, after the

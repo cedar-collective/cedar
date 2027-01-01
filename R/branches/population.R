@@ -443,7 +443,7 @@ student_term_entry_type <- function(programs) {
 #' enrolled, as an entering class's semesters are counted
 #' (get_entering_class_retention()): a student away for a year comes back in
 #' their 5th semester, not their 3rd. Unlike classification it does not move
-#' with when a term's rows were pulled (ISSUES I92).
+#' with when a term's rows were pulled (ISSUES D4).
 #'
 #' @param student_terms Rows with `student_id`, `term` and `student_level`
 #'   (a level code).
@@ -983,7 +983,7 @@ build_population <- function(programs, degrees = NULL, student_terms = NULL, opt
 #' dept type's declared codes whose own `dept_code` is the department. To those it adds every code a confirmed whole
 #' succession joins them to (program_code_history.csv, `program_successions`), then
 #' the pre-majors that lead to any of them (programs.csv `leads_to`; FFDA is
-#' named "FDMA" and leads to Film and Digital Arts, ISSUES.md I38) and, for a
+#' named "FDMA" and leads to Film and Digital Arts) and, for a
 #' department, the department's own pre-major codes.
 #'
 #' @param programs Data frame. cedar_programs, scoped to the eligible rows.
@@ -1225,8 +1225,6 @@ build_demographic_population <- function(programs, opt = list(), student_terms =
 #                    they lead to, which name matching alone would split
 #                    (premajor_leads_to, from programs.csv; it replaced the
 #                    premaj_canon list at ADR-002 Stage 4).
-#
-# ISSUES.md I7 documents the live example of each failing separately.
 
 population_group_ids <- function() names(CEDAR_POPULATION_GROUPS)
 
@@ -1361,7 +1359,7 @@ program_choices <- function(codes, dims, successions = program_successions, prof
     # Each program's declaration rows, found in one pass over the table: every
     # code belongs to one program, so its rows are that program's. Looking the
     # rows up once per program instead read the whole table once per program,
-    # which was 3.4 of the 7.6 seconds a session spent starting (ISSUES I80).
+    # which was 3.4 of the 7.6 seconds a session spent starting.
     profile_code <- as.character(profile$major_code)
     in_scope <- which(profile_code %in% codes)
     code_program <- stats::setNames(rep(ids, lengths(by_id)), unlist(by_id, use.names = FALSE))
@@ -1420,7 +1418,7 @@ program_choices <- function(codes, dims, successions = program_successions, prof
 #' The group's declared codes (population_groups.csv), every code a confirmed
 #' rename joins them to (program_code_history.csv), and the pre-majors that lead to
 #' any of them (programs.csv leads_to). Codes only: a Banner name joins
-#' nothing (ISSUES I62, M56).
+#' nothing.
 #'
 #' @param group_id Name of an entry in CEDAR_POPULATION_GROUPS.
 #' @param include_pre_majors "lump" (default, declared + pre-major),

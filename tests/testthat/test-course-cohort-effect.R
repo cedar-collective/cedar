@@ -25,7 +25,7 @@
 #   RW_B registered with no grade: a taker whose outcome is unknown, left out;
 #   RW_F early-dropped and is not enrolled; RW_E is a Junior.
 
-test_that("RP01: a term whose start is not known is a group of its own, never dropped (I92)", {
+test_that("RP01: a term whose start is not known is a group of its own, never dropped (ISSUES D4)", {
   # On the table as built, every RP01 student's first term on record (Spring
   # 2020) has no earlier term, so where they stood is Not known; the later
   # terms read the end of Spring 2020.

@@ -630,7 +630,7 @@ test_that("how close the comparison gets as the groups are matched on more", {
   expect_snapshot(cat(course_sequence_closeness_verdict(none)))
 })
 
-test_that("a large group's expected rate is computed, never lost to integer overflow (I143)", {
+test_that("a large group's expected rate is computed, never lost to integer overflow", {
   rate <- standardize_rate(standardize_large_cells, "cell", "focal", "reference", 10L)
   expect_identical(rate$n_focal_covered, 60000L)
   expect_equal(c(rate$actual_pct, rate$expected_pct), c(10, 20))

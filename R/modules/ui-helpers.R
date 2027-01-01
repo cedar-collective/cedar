@@ -124,7 +124,7 @@ cedar_definition_panel <- function(ids, title = "What this view counts") {
 
 # The method slot of a section: scope, exclusions, thresholds, the edge used
 # and the definition links. A section's visible sentence says what it answers
-# in a reader's words; how it is counted goes here (ISSUES M43;
+# in a reader's words; how it is counted goes here (ISSUES E18;
 # docs/developers/shiny-modules.md#explaining-a-section).
 #
 # It shows as a small link after the section's sentence and opens as a dialog
@@ -363,7 +363,7 @@ CEDAR_SERIES_KEYS <- 8L
 # ── CEDAR's own scripts and stylesheets ─────────────────────────────────────
 # A browser keeps a script it has fetched and runs that copy after a deploy
 # changes the file, so a page whose markup changed with its script behaves as
-# neither (ISSUES I122). Each script in www/ is addressed with a fingerprint of
+# neither. Each script in www/ is addressed with a fingerprint of
 # its contents: a changed file has a new address, an unchanged one stays cached.
 
 cedar_asset_fingerprint <- function(files) {
@@ -947,7 +947,7 @@ dashboard_section_header <- function(title, description = NULL, ..., class = NUL
 # that has not rendered yet reads NULL (0 here) and a rendered one Shiny's 0,
 # which carries a class: identical() calls them different, so a key holding
 # the raw value changes when a subtab's settings first render, and a view
-# that already ran on its defaults runs again (ISSUES I66).
+# that already ran on its defaults runs again.
 cedar_click_count <- function(value) as.integer(value %||% 0L)
 
 # concept   a key of docs/_data/concepts.yml (see cedar_method_panel()).
@@ -1106,7 +1106,7 @@ cedar_carried_input <- function(input, what = "college", role = c("carries", "na
 
 # A picker whose list the server rewrites as the other controls change
 # (updateSelectizeInput(server = TRUE)): what the reader has picked stays when
-# the new list arrives, if that list offers it (www/cedar-refill.js, I154). The
+# the new list arrives, if that list offers it (www/cedar-refill.js). The
 # refill's `selected` is not read, so not for a picker the server gives a choice.
 #   input   the control's tag (a multiple selectizeInput()).
 cedar_refilled_input <- function(input) {
@@ -1115,7 +1115,7 @@ cedar_refilled_input <- function(input) {
 
 # ── The course box ───────────────────────────────────────────────────────────
 # Every page that asks for one course, or several, out of every course asks with
-# this box (M104). It lists each course once, by the number it carries now and
+# this box. It lists each course once, by the number it carries now and
 # its title, finds one by its code with or without the space, by part of its
 # title or by a number it carried before (which is not listed: the page says
 # which earlier numbers it counts, course_earlier_numbers_chip()), and says
@@ -1378,7 +1378,7 @@ cedar_terms_input <- function(id, terms, selected = NULL, label = "Terms", place
 # ── Folded thresholds ────────────────────────────────────────────────────────
 # A page's thresholds are a reader's adjustment, not a filter: they stay folded
 # under one line that says whether the standard values are in force, so a
-# shared link that changed one is visible while closed (ISSUES M43). A link
+# shared link that changed one is visible while closed (ISSUES E18). A link
 # still restores them: hidden inputs keep binding.
 #   state_id  the id (ns() applied) of the line's state, a text output the
 #             server fills with cedar_threshold_state().
@@ -1465,7 +1465,7 @@ unit_codes_scope <- function(rows, time_facts = NULL, time_meaning = NULL) {
              tags$span(label, class = "filter-context-label"), items)
   }
   # The unit and its college stay in view; the codes behind them open on a
-  # click (ISSUES M43). The text is in the page either way, so a search or a
+  # click (ISSUES E18). The text is in the page either way, so a search or a
   # browser check still finds every code.
   unit_titles <- vapply(seq_len(nrow(rows$units)), function(i) {
     u <- rows$units[i, ]
@@ -2568,7 +2568,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
       requestAnimationFrame(function() {
         // A chart bound since this close was asked for is waited for by its
         // own timer, set after these frames were queued. Clearing it here left
-        // the overlay up with nothing set to close it (ISSUES I149).
+        // the overlay up with nothing set to close it.
         if (outputPending()) return;
         clearTimeout(finalizeTimer);
         finalizeTimer = setTimeout(finalizeMeasurement, QUIET_MS);
@@ -2583,7 +2583,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     if (!measurementActive || !completionMsg || runStartedAt === null) return;
     if (keepOpen !== true && (serverBusy || awaitingServer)) return;
     // A chart is still waited for: its timer closes the overlay, and is set
-    // again here so that this return can never be the last word (I149).
+    // again here so that this return can never be the last word.
     if (keepOpen !== true && outputPending()) { scheduleFinalize(); return; }
     clearTimeout(finalizeTimer);
     var totalSec = Math.max((performance.now() - runStartedAt) / 1000, 0);
@@ -2695,7 +2695,7 @@ signal_load_progress <- function(session, id, label) {
 # cedar_loading_overlay(ns("load"), ...) in its UI): opens it with `label`,
 # and always closes it, with the elapsed time when `expr` returns a value and
 # with no timing when it fails or returns NULL (a caught error), so no page is
-# left behind a stuck overlay (ISSUES I31). The page's one way of saying it is
+# left behind a stuck overlay. The page's one way of saying it is
 # working, in place of withProgress().
 # With `report_type`, the work is timed into its own log (start_report_timer()),
 # and the overlay's "usually ~Ns" is read from those runs.
@@ -2730,7 +2730,7 @@ cedar_with_loading <- function(session, id, expr, label = NULL, report_type = NU
 # Called inside a reactive, after its req(): the reactive waits, this stores.
 # Only a built result is stored. A build that returns NULL (a caught error) is
 # not, so the next read tries again; and nothing here can store a failed req(),
-# which bindCache() does and which left a page blank for every session (I75).
+# which bindCache() does and which left a page blank for every session.
 # `key` is every input that changes the result, with the result's name first.
 # `keep` is asked of a built value: FALSE hands it to this session and stores
 # nothing, for a result that lost a part to a caught error (the session sees
@@ -2856,7 +2856,7 @@ cedar_cache_held <- function(cache) {
 
 # An error a page caught: told to the reader and written to the log. The
 # notice closes by itself, so without the log line a page left empty by a
-# caught error leaves nothing to find afterwards (ISSUES I85). Where there is
+# caught error leaves nothing to find afterwards. Where there is
 # no session to tell (a result built ahead at start), the log line is all.
 cedar_notify_caught <- function(what, e, type = "error", duration = 10) {
   message("[caught] ", what, ": ", conditionMessage(e))

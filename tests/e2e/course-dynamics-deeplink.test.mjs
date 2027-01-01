@@ -71,7 +71,7 @@ const SEARCH = [
 
     // The Passing tab: every section renders, none stops with an error. The DFW
     // by Term table read the class list without the graded edge and showed
-    // Shiny's error from 2026-10-16 to 2026-11-13 (ISSUES I59).
+    // Shiny's error from 2026-10-16 to 2026-11-13.
     const dfwTab = await page.evaluate(() => {
       const link = [...document.querySelectorAll('a.nav-link, a[data-toggle="tab"], a[data-bs-toggle="tab"]')]
         .find((a) => a.textContent.trim() === 'Passing');
@@ -89,7 +89,7 @@ const SEARCH = [
       '#dfw_by_term_plot.js-plotly-plot, #dfw_by_term_plot .js-plotly-plot', { timeout: 120000 });
     // The DFW by Term table is in the folded "Data behind the chart" panel
     // under the term chart since 2026-11-30, and a folded row is not shown:
-    // open the fold (ISSUES I111). The tab is drawn again while it settles,
+    // open the fold. The tab is drawn again while it settles,
     // which closes the fold, so it is opened until a row shows.
     const tableShown = await waitFor(page, () => {
       const fold = document.getElementById('cr_dfw_trend_ui')?.closest('details');
@@ -145,7 +145,7 @@ const SEARCH = [
     console.log(`PASS  Course Dynamics DFW term types choose the chart's terms: ${COURSE}`);
 
     // A course with no student on the campus chosen gets a sentence naming the
-    // campuses it does have, never tabs of headings over nothing (ISSUES I147).
+    // campuses it does have, never tabs of headings over nothing.
     if (BRANCH_COURSE) {
       await connect(page, { tab: 'course-dynamics',
         search: `tab=course-dynamics&autorun=true&campus=ABQ&course=${encodeURIComponent(BRANCH_COURSE)}` });

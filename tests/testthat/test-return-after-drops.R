@@ -79,7 +79,7 @@ test_that("the scope and the edges are required, and the class list must hold ev
 test_that("a scope with no student says so and is not an error", {
   testthat::local_edition(3)
   # A campus no RD01 student is on: a choice a reader can make (a college
-  # with no undergraduates, ISSUES I153).
+  # with no undergraduates).
   none <- run_return_after_drops("fall", campus = "NOWHERE")
   expect_s3_class(none, "return_after_drops_none")
   expect_false(inherits(none, "return_after_drops"))
