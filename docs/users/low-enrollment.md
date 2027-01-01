@@ -7,12 +7,12 @@ nav_order: 10.5
 # Low Enrollment
 {: .fs-9 }
 
-**Sections running under the enrollment expected for their level**
+**Classes running under the enrollment expected for their level**
 {: .fs-6 .fw-300 }
 
 ---
 
-**Courses > Low Enrollment** lists the sections that are at or near a review threshold, for the terms and departments you choose. Pick a term, narrow to a college or a department if you like, and click **Find Low Enrollment**. The list is split into four tabs by level (Lower, Upper, Split, Graduate), each with its own threshold, and each tab's title says how many rows it holds.
+**Courses > Low Enrollment** lists the classes that are at or near a review threshold, for the terms and departments you choose. Pick a term, narrow to a college or a department if you like, and click **Find Low Enrollment**. The list is split into four tabs by level (Lower, Upper, Split, Graduate), each with its own threshold, and each tab's title says how many rows it holds.
 
 It is a list to look into, not a verdict. A small class can be a required course, a capstone or a section added on purpose, and none of that shows here.
 
@@ -20,13 +20,13 @@ It is a list to look into, not a verdict. A small class can be a required course
 
 ## Two lists, chosen by the term
 
-**A term with registrations** gets a list of sections: each active section's class against the threshold for its level.
+**A term with registrations** gets a list of classes: each active class against the threshold for its level. A class is one section, or the sections crosslisted together.
 
-**A term nobody has registered for yet** gets a *schedule check*: there are no students to count, so each scheduled course is compared with how it filled in the same season before. Once registration opens, the page lists sections instead and says when the counts were pulled.
+**A term nobody has registered for yet** gets a *schedule check*: there are no students to count, so each scheduled course is compared with how it filled in the same season before. Once registration opens, the page lists classes instead and says when the counts were pulled.
 
 The scope bar says which list ran, and for which campuses, departments and terms: it describes the list on screen, whatever the filters above it now say. Terms of both kinds cannot be listed together, because the two lists do not share columns: the page says which term gets which and asks for one kind.
 
-A note above the list says so when the counts were downloaded before registration closed. Those sections can still gain or lose students.
+A note above the list says so when the counts were downloaded before registration closed. Those classes can still gain or lose students.
 
 ---
 
@@ -40,21 +40,21 @@ Each level has its own threshold. The standard values (12 / 12 / 10 / 5 for lowe
 
 ---
 
-## How sections are listed
+## How classes are listed
 
-A section is listed when its class is at or under its threshold, or within a quarter above it. Only active home sections are read, so a crosslisted course appears once.
+A class is listed when it is at or under its threshold, or within a quarter above it.
 
-**A crosslisted section is judged by its combined class**, the students who meet together across its partner sections, not by its own share of them. That number is the **XL Total** column, and it is the one coloured.
+**A crosslisted class is one row, judged by everyone in it**: the students who meet together, under every code and section the class is listed as. That number is the **Class Size** column, and it is the one coloured. The row shows the class's primary section when your filters include it, and **Crosslisted Sections** names every section of the class with its own students in parentheses: `HIST 484 001 (8), HIST 584 001 (3)` is a class of 11. A section in another department, or at another level, is named there too, whatever the filters. A class taught on two campuses at once, such as a main-campus section and an online one, is also one row, and each of its sections is named with its campus: `ECE 558 1 ABQ (2), ECE 558 2 EA (4)`.
 
 | Column | What it is |
 |---|---|
-| **Enrolled** | The section's own students |
-| **XL Total** | The class that is judged: for a crosslisted section, the combined class across its partners; otherwise the same as Enrolled |
+| **Class Size** | Everyone in the class, which is what is judged: for a crosslisted class, the students in all its sections together |
+| **Crosslisted Sections** | Each section a crosslisted class is listed as, with that section's own students; a dash for a class that is not crosslisted |
 | **Sects** | Active home sections of the course in that term and campus |
 | **Course Total** | Those sections' combined classes |
 | **Prior History** | The course's enrollment in its last 4 earlier terms |
 
-The cards count the listed sections by band, then the listed sections' own students.
+The cards count the listed classes by band, then the students in them, each class once.
 
 | Colour | Band |
 |---|---|
@@ -63,7 +63,7 @@ The cards count the listed sections by band, then the listed sections' own stude
 | **Blue** | 75% up to and at the threshold |
 | **Green** | Over the threshold, within a quarter of it |
 
-A run that lists more than 500 sections leaves Prior History out, and the page says so. Choose a college or a department to see it.
+A run that finds more than 500 sections leaves Prior History out, and the page says so. Choose a college or a department to see it.
 
 ---
 
@@ -80,7 +80,7 @@ Independent studies, thesis credits, dissertation credits, honors credits, and s
 | **Lower division** | Below 300 (and 1000+) |
 | **Upper division** | 300–499 |
 | **Graduate** | 500–699 |
-| **Split-level** | A crosslisted group spanning the undergraduate/graduate boundary (at least one section ≤499 and at least one ≥500). Its sections appear in the Split tab alone, with their own threshold, and **Split Partners** names every course in the group. |
+| **Split-level** | A crosslisted group spanning the undergraduate/graduate boundary (at least one section ≤499 and at least one ≥500). The class appears in the Split tab alone, with its own threshold. On a schedule check, **Split Partners** names every course in the group. |
 
 Lab sections (course numbers ending in L, e.g., EDUC 331L) are classified by their numeric base (331 → upper division).
 

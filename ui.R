@@ -366,7 +366,7 @@ cedar_home_ui <- function() {
         ),
         cedar_home_card(
           "Low Enrollment",
-          "Sections running under the enrollment expected for their level, and scheduled courses that have run small.",
+          "Classes running under the enrollment expected for their level, and scheduled courses that have run small.",
           "?tab=low-enrollment",
           "exclamation-triangle"
         ),

@@ -1,8 +1,9 @@
 # Shiny Module: Courses > Low Enrollment
 #
-# Which sections are running under the enrollment expected for their level:
-# for a term with registrations, each active section; for a term nobody has
-# registered for yet, each scheduled course against its own history.
+# Which classes are running under the enrollment expected for their level:
+# for a term with registrations, each active class (a crosslisted class once);
+# for a term nobody has registered for yet, each scheduled course against its
+# own history.
 #
 # The module collects the scope and the thresholds, runs
 # build_low_enrollment_page() (R/features/low-enrollment.R) and draws its
@@ -56,7 +57,7 @@ lowEnrollmentUI <- function(id, sections, default_term, dept_choices) {
   tagList(
     filter_bar(
       "Low Enrollment",
-      "Sections running under the enrollment expected for their level, in the terms and departments you choose.",
+      "Classes running under the enrollment expected for their level, in the terms and departments you choose.",
       fluidRow(class = "explore-filter-row",
         cedar_section_scope_inputs(ns, "le", sections, dept_choices, default_term,
                                    level_selected = NULL),
@@ -119,8 +120,8 @@ low_enrollment_reactable <- function(display, mode) {
     Title = column("Title", minWidth = 150),
     Term = column("Term", minWidth = 76, maxWidth = 90, align = "right"),
     Sects = column("Sects", minWidth = 66, maxWidth = 76, align = "right"),
-    Enrolled = column("Enrolled", minWidth = 88, maxWidth = 104, align = "right"),
-    `XL Total` = column("XL Total", minWidth = 86, maxWidth = 100, align = "right"),
+    `Class Size` = column("Class Size", minWidth = 96, maxWidth = 110, align = "right"),
+    `Crosslisted Sections` = column("Crosslisted Sections", minWidth = 220),
     `Course Total` = column("Course Total", minWidth = 104, maxWidth = 116, align = "right"),
     `Hist Avg` = column("Hist Avg", minWidth = 86, maxWidth = 100, align = "right", na = "—"),
     Trend = column("Trend", maxWidth = 80, align = "center", cell = function(value) {
@@ -197,7 +198,7 @@ lowEnrollmentServer <- function(id, sections, current_term, min_days_after_start
       tabPanel(
         paste0(LOW_ENROLLMENT_LEVELS[[level_key]], " (", format(n, big.mark = ","), ")"),
         value = level_key,
-        if (level_key == "split") tags$p(class = "cedar-body", LOW_ENROLLMENT_SPLIT_NOTE),
+        if (level_key == "split") tags$p(class = "cedar-body", low_enrollment_split_note(page$mode)),
         if (n == 0) {
           empty_state(paste0("Nothing to review at this level."))
         } else {

@@ -3,14 +3,14 @@
     Code
       cat(low_enrollment_mixed_terms_note(mixed))
     Output
-      These terms need two different lists. Nobody has registered for Spring 2021 yet: that gets a schedule check, each scheduled course against its own history. Registrations are in for Fall 2020 and fall terms: that gets a list of sections. Choose one kind and run again.
+      These terms need two different lists. Nobody has registered for Spring 2021 yet: that gets a schedule check, each scheduled course against its own history. Registrations are in for Fall 2020 and fall terms: that gets a list of classes. Choose one kind and run again.
 
 # a scope with nothing small lists nothing, and says so as a result
 
     Code
       cat(low_enrollment_empty_note(none))
     Output
-      Nothing to review. No active section in these filters is at its threshold, under it, or within a quarter above it.
+      Nothing to review. No active class in these filters is at its threshold, under it, or within a quarter above it.
 
 ---
 
@@ -30,9 +30,9 @@
       2       warning     0        Warning    50–75% of threshold  warning
       3         watch     2          Watch   75–100% of threshold     info
       4        buffer     2        Monitor         over threshold  success
-      5         total     4 Total Sections           in this list     <NA>
-      6      students    45 Total Students     each section's own     <NA>
-      7 mean_enrolled 11.25 Avg Enrollment own students a section     <NA>
+      5         total     4  Total Classes           in this list     <NA>
+      6      students    48 Total Students       in these classes     <NA>
+      7 mean_enrolled 12.00 Avg Class Size       students a class     <NA>
 
 ---
 
@@ -48,16 +48,16 @@
       5 no_history     5 No Same-Season History nothing to compare with  neutral
       6      total     5          Total Courses            in this list     <NA>
 
-# a list too long for history lines says so, and its sections show a dash
+# a list too long for history lines says so, and its classes show a dash
 
     Code
       notes[[length(notes)]]
     Output
       $lead
-      [1] "This list is too long for each section's history. "
+      [1] "This list is too long for each class's history. "
       
       $text
-      [1] "A run that lists more than 2 sections leaves the Prior History column empty. Choose a college or a department to see it."
+      [1] "A run that finds more than 2 sections leaves the Prior History column empty. Choose a college or a department to see it."
       
 
 # counts still moving, and a schedule check, are said above the list; settled counts need no note
@@ -70,7 +70,7 @@
       [1] "Registration was still open when these counts were downloaded. "
       
       [[1]]$text
-      [1] "Counts for Fall 2020 (pulled Aug 17, 2020) were downloaded before registration closed, so sections can still gain or lose students. Compare each section with its history before acting."
+      [1] "Counts for Fall 2020 (pulled Aug 17, 2020) were downloaded before registration closed, so classes can still gain or lose students. Compare each class with its history before acting."
       
       
 
@@ -94,11 +94,11 @@
       str(describe_low_enrollment_scope(page))
     Output
       List of 5
-       $ View      : chr "Sections, by registrations"
+       $ View      : chr "Classes, by registrations"
        $ Scope     : chr "All campuses · All departments"
        $ Terms     : chr "Spring 2020 (pulled Jan 13, 2020)"
        $ Thresholds: chr "Lower 12, Upper 15, Split 10, Graduate 5 · smallest section listed 0"
-       $ Listed    : chr "5 sections"
+       $ Listed    : chr "5 classes"
 
 ---
 
@@ -129,11 +129,11 @@
         "upper", "grad"))))
     Output
       List of 5
-       $ View      : chr "Sections, by registrations"
+       $ View      : chr "Classes, by registrations"
        $ Scope     : chr "Campus ABQ, EA · Department HIST · Level Upper, Graduate"
        $ Terms     : chr "Spring 2020 (pulled Jan 13, 2020)"
        $ Thresholds: chr "Lower 12, Upper 12, Split 10, Graduate 5 · smallest section listed 1"
-       $ Listed    : chr "4 sections"
+       $ Listed    : chr "4 classes"
 
 ---
 
@@ -141,11 +141,11 @@
       str(scope_of(list(course_college = "ARTS", pt = "1", im = "ONL")))
     Output
       List of 5
-       $ View      : chr "Sections, by registrations"
+       $ View      : chr "Classes, by registrations"
        $ Scope     : chr "All campuses · College ARTS · Part of term 1 · Method ONL"
        $ Terms     : chr "Spring 2020 (pulled Jan 13, 2020)"
        $ Thresholds: chr "Lower 12, Upper 12, Split 10, Graduate 5 · smallest section listed 1"
-       $ Listed    : chr "1 section"
+       $ Listed    : chr "1 class"
 
 # each view's section says what it lists and how it is counted
 
@@ -153,23 +153,23 @@
       str(low_enrollment_section_words("alerts"))
     Output
       List of 2
-       $ title   : chr "Sections at or near their threshold"
-       $ sentence: chr "Each active section whose class is at, under or just over the threshold for its level, smallest first."
+       $ title   : chr "Classes at or near their threshold"
+       $ sentence: chr "Each active class that is at, under or just over the threshold for its level, smallest first. A crosslisted cla"| __truncated__
 
 ---
 
     Code
       cat(unlist(low_enrollment_method_notes(page)), sep = "\n\n")
     Output
-      We start with the class schedule: every active section in Spring 2020 and the students enrolled in it.
+      We start with the class schedule: every active section in Spring 2020 and the students enrolled in it. A class is one section, or the sections crosslisted together.
       
-      XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.
+      Class Size is the number we compare with the minimum: everyone in the class. The cards for Total Students and Avg Class Size use it, counting each class once.
       
-      Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.
+      A crosslisted class is one row. Crosslisted Sections names each section it is listed as, with that section's own students in parentheses, including sections outside your filters. A class taught on two campuses names each section's campus. The row shows the class's primary section when your filters include it.
       
       Sects is how many sections the course has in the term, and Course Total is everyone in them. Prior History is the course's enrollment in its last 4 earlier terms.
       
-      We compare each class with the minimum for its level: lower 12, upper 12, split 10, graduate 5. We list a section if its class is at or under the minimum, or up to a quarter above it.
+      We compare each class with the minimum for its level: lower 12, upper 12, split 10, graduate 5. We list a class if it is at or under the minimum, or up to a quarter above it.
       
       The colors show how close each row is to its own minimum: red is under half of it, yellow is 50% to 75%, blue is 75% up to and including it, and green is over it.
       
@@ -177,7 +177,7 @@
       
       Sections with no students.
       
-      Prior History is not shown when more than 500 sections are listed.
+      Prior History is not shown when the run finds more than 500 sections.
       
       A small class may be a required course, a capstone, or a section added on purpose. We cannot tell that from the schedule.
       
@@ -216,7 +216,14 @@
 ---
 
     Code
-      cat(LOW_ENROLLMENT_SPLIT_NOTE)
+      cat(low_enrollment_split_note("alerts"))
     Output
-      Classes listed under both an undergraduate and a graduate number: at least one code is 499 or lower and one is 500 or higher. Split Partners names every course the class is listed under, and XL Total is everyone in the class.
+      Classes listed under both an undergraduate and a graduate number: at least one code is 499 or lower and one is 500 or higher. Crosslisted Sections names each section the class is listed as, with its own students, and Class Size is everyone in the class.
+
+---
+
+    Code
+      cat(low_enrollment_split_note("concerns"))
+    Output
+      Classes listed under both an undergraduate and a graduate number: at least one code is 499 or lower and one is 500 or higher. Split Partners names every course the class is listed under, and Hist Avg counts everyone in the class.
 

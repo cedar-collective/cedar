@@ -1,4 +1,4 @@
-# low-enrollment.R — Courses > Low Enrollment: which sections are under their threshold?
+# low-enrollment.R — Courses > Low Enrollment: which classes are under their threshold?
 #
 # What the page draws. The counting is R/branches/enrl.R's
 # (classify_low_enrollment_terms(), build_low_enrollment_alerts(),
@@ -7,8 +7,9 @@
 # counts and the page's words. No Shiny, and no table but the ones passed in.
 #
 # The views (`page$mode`):
-#   "alerts"    a term with registrations: each active section's class against
-#               the threshold for its level.
+#   "alerts"    a term with registrations: each active class against the
+#               threshold for its level. A class is one section, or the
+#               sections crosslisted together, shown as one row.
 #   "concerns"  a term nobody has registered for yet, shown as a schedule
 #               check: each scheduled course's average over its last
 #               same-season terms against the same threshold.
@@ -21,10 +22,15 @@
 # re-filtered a finished run under its live inputs, so a raised threshold
 # showed a list missing rows it had never fetched.)
 #
-# One band a row. A section's band is the one build_low_enrollment_alerts()
-# stored (`severity`): its class, which for a crosslisted section is the
-# combined class, against its own level's threshold. The cards count that band
-# and the table colours it, as the Dept Dashboard's review does.
+# One band a row. A class's band is the one build_low_enrollment_alerts()
+# stored (`severity`) on the section shown: everyone in the class against that
+# section's level's threshold. The cards count that band and the table colours
+# it, as the Dept Dashboard's review does.
+#
+# One row a class. build_low_enrollment_alerts() returns a row for every
+# section of a class listed within one subject (HIST 484 and HIST 584), each
+# carrying the class's size; the page shows the class once and names its
+# sections (R/branches/crosslist-classes.R).
 #
 #   build_low_enrollment_page()       the payload for one run
 #   low_enrollment_has_rows()         whether the run lists anything
@@ -54,12 +60,22 @@ LOW_ENROLLMENT_HISTORY_TERMS <- 4L
 LOW_ENROLLMENT_HISTORY_LIMIT <- 500L
 
 # The column each view judges against the threshold, and so the one coloured.
-LOW_ENROLLMENT_JUDGED_COLUMN <- c(alerts = "XL Total", concerns = "Hist Avg")
+LOW_ENROLLMENT_JUDGED_COLUMN <- c(alerts = "Class Size", concerns = "Hist Avg")
 
-LOW_ENROLLMENT_SPLIT_NOTE <- paste0(
-  "Classes listed under both an undergraduate and a graduate number: at least one code is 499 ",
-  "or lower and one is 500 or higher. Split Partners names every course the class is listed ",
-  "under, and XL Total is everyone in the class.")
+#' What the Split tab holds, for the view on screen
+low_enrollment_split_note <- function(mode) {
+  columns <- if (identical(mode, "concerns")) {
+    paste0("Split Partners names every course the class is listed under, and Hist Avg counts ",
+           "everyone in the class.")
+  } else if (identical(mode, "alerts")) {
+    paste0("Crosslisted Sections names each section the class is listed as, with its own ",
+           "students, and Class Size is everyone in the class.")
+  } else {
+    stop("[low-enrollment.R] low_enrollment_split_note() has no note for mode '", mode, "'.")
+  }
+  paste0("Classes listed under both an undergraduate and a graduate number: at least one code ",
+         "is 499 or lower and one is 500 or higher. ", columns)
+}
 
 #' The Low Enrollment page's payload for one run
 #'
@@ -79,7 +95,10 @@ LOW_ENROLLMENT_SPLIT_NOTE <- paste0(
 #' @return A list: `mode` ("alerts", "concerns" or "mixed"); `term_views` (one
 #'   row per chosen term, from `classify_low_enrollment_terms()`); `review`
 #'   (the rows the page lists, each with `.threshold`, `.level_group` and
-#'   `.band`; NULL when there are none, or the terms are mixed);
+#'   `.band`; NULL when there are none, or the terms are mixed). A
+#'   registrations view lists one row a class, with `listings` (each section a
+#'   crosslisted class is listed as and its own students; NA for a class that
+#'   is not crosslisted) and `n_listings`;
 #'   `history_skipped` (TRUE when the list was too long for history lines);
 #'   and `history_limit`, `thresholds`, `min_enrl` and `opt` as run.
 build_low_enrollment_page <- function(sections, opt, thresholds = NULL, min_enrl = 1L,
@@ -117,9 +136,12 @@ build_low_enrollment_page <- function(sections, opt, thresholds = NULL, min_enrl
       max_term       = current_term
     ))
 
+  review <- .low_enrollment_review(rows, thresholds, mode)
+  if (identical(mode, "alerts")) review <- .low_enrollment_classes(review, sections)
+
   list(
     mode = mode, term_views = term_views,
-    review = .low_enrollment_review(rows, thresholds, mode),
+    review = review,
     history_skipped = identical(mode, "alerts") && !is.null(rows) && nrow(rows) > history_limit,
     history_limit = history_limit,
     thresholds = thresholds, min_enrl = min_enrl, opt = opt
@@ -140,6 +162,37 @@ build_low_enrollment_page <- function(sections, opt, thresholds = NULL, min_enrl
                                         as.character(review$level))
   review$.band <- .low_enrollment_row_bands(review, mode)
   review
+}
+
+# One row a class. A section that is not crosslisted is its own class. A
+# crosslisted class arrives as a row for each of its sections the run kept and
+# is shown once: on a primary section where the run holds one, otherwise on
+# the first of the run's rows by campus, code and section. A class taught on
+# two campuses has a primary on each, and is shown on the first campus's.
+# `listings` names every active section of the class with its own students,
+# read over the whole schedule, so a section outside the run's filters is
+# named too.
+.low_enrollment_classes <- function(review, sections) {
+  if (is.null(review)) return(NULL)
+  needed <- c("term", "campus", "crn", "crosslist_group", "crosslist_primary", "subject_course",
+              "section")
+  missing_cols <- setdiff(needed, names(review))
+  if (length(missing_cols) > 0) {
+    stop("[low-enrollment.R] the listed sections have no column(s): ",
+         paste(missing_cols, collapse = ", "))
+  }
+  review <- dplyr::ungroup(review)
+  class_key <- ifelse(is.na(review$crosslist_group),
+                      paste(review$term, "crn", review$crn, sep = "|"),
+                      paste(review$term, "class", review$crosslist_group, sep = "|"))
+  by_choice <- order(class_key, !(review$crosslist_primary %in% TRUE), review$campus,
+                     review$subject_course, review$section)
+  shown <- by_choice[!duplicated(class_key[by_choice])]
+  # The rows keep the order they arrived in.
+  review <- review[sort(shown), , drop = FALSE]
+  named <- summarize_class_listings(crosslist_class_listings(sections, review))
+  dplyr::left_join(review, named, by = CROSSLIST_CLASS_KEY, na_matches = "never",
+                   relationship = "many-to-one")
 }
 
 # The band each listed row is counted and coloured in.
@@ -189,8 +242,9 @@ low_enrollment_level_rows <- function(page, level) {
 #'
 #' @param page A `build_low_enrollment_page()` payload that lists rows.
 #' @return A named list of counts: `critical`, `warning`, `watch`, `buffer`,
-#'   `total`; plus `no_history` for a schedule check, and `students` (the
-#'   listed sections' own students) and `mean_enrolled` for a registrations view.
+#'   `total`; plus `no_history` for a schedule check, and `students` (everyone
+#'   in the listed classes, each class once) and `mean_enrolled` (students a
+#'   class) for a registrations view.
 summarize_low_enrollment_bands <- function(page) {
   if (!low_enrollment_has_rows(page)) {
     stop("[low-enrollment.R] summarize_low_enrollment_bands() needs a run that lists rows.")
@@ -206,8 +260,8 @@ summarize_low_enrollment_bands <- function(page) {
   if (identical(page$mode, "concerns")) {
     counts$no_history <- sum(review$.band == "no_history")
   } else {
-    counts$students <- sum(review$enrolled, na.rm = TRUE)
-    counts$mean_enrolled <- mean(review$enrolled, na.rm = TRUE)
+    counts$students <- sum(review$total_enrl, na.rm = TRUE)
+    counts$mean_enrolled <- mean(review$total_enrl, na.rm = TRUE)
   }
   counts
 }
@@ -256,12 +310,11 @@ low_enrollment_summary_cards <- function(counts, mode) {
       value = c(vapply(counts[keys], whole, character(1)),
                 formatC(counts$mean_enrolled, format = "f", digits = 2)),
       label = c("Critical", "Warning", "Watch", "Monitor",
-                "Total Sections", "Total Students", "Avg Enrollment"),
-      # The totals count each listed section's own students, where the bands
-      # judge its class (the combined class for a crosslist).
+                "Total Classes", "Total Students", "Avg Class Size"),
+      # A crosslisted class is counted once, with everyone in it.
       note  = c("under 50% of threshold", "50–75% of threshold", "75–100% of threshold",
-                "over threshold", "in this list", "each section's own",
-                "own students a section"),
+                "over threshold", "in this list", "in these classes",
+                "students a class"),
       tone  = c("critical", "warning", "info", "success", NA_character_, NA_character_,
                 NA_character_)
     )
@@ -273,13 +326,16 @@ low_enrollment_summary_cards <- function(counts, mode) {
 #' A level tab's rows as its table shows them
 #'
 #' Picks the columns, names them for a reader and puts the smallest first.
-#' Nothing is recounted. A section with no history line shows an em dash; a
-#' scheduled course with no same-season history lists where else it has run.
+#' Nothing is recounted. A class with no history line, or one that is not
+#' crosslisted, shows an em dash in that column; a scheduled course with no
+#' same-season history lists where else it has run.
 #'
 #' @param rows `low_enrollment_level_rows()` output.
 #' @param mode "alerts" or "concerns".
-#' @param split_partners TRUE on the Split tab: adds the partner sections of
-#'   each crosslist when the rows carry them (`split_sections`).
+#' @param split_partners TRUE on a schedule check's Split tab: adds the
+#'   courses each crosslist is listed under when the rows carry them
+#'   (`split_sections`). A registrations view names every class's sections on
+#'   every tab and does not read it.
 #' @return Tibble in display order with display names, then `.band` (each
 #'   row's band, for the table's colour; not a column to show). NULL when
 #'   there are no rows.
@@ -290,7 +346,7 @@ low_enrollment_display_table <- function(rows, mode, split_partners = FALSE) {
       "trend", "n_prior_terms", "history_text", "other_history_text", ".band")
   } else if (identical(mode, "alerts")) {
     c("campus", "department", "subject_course", "section", "course_title", "term",
-      "n_sections", "enrolled", "total_enrl", "course_enrl", "history_text", ".band")
+      "n_sections", "total_enrl", "listings", "course_enrl", "history_text", ".band")
   } else {
     stop("[low-enrollment.R] low_enrollment_display_table() has no table for mode '", mode, "'.")
   }
@@ -299,7 +355,8 @@ low_enrollment_display_table <- function(rows, mode, split_partners = FALSE) {
     stop("[low-enrollment.R] low_enrollment_display_table() needs column(s): ",
          paste(missing_cols, collapse = ", "))
   }
-  with_partners <- isTRUE(split_partners) && "split_sections" %in% names(rows)
+  with_partners <- isTRUE(split_partners) && identical(mode, "concerns") &&
+    "split_sections" %in% names(rows)
   partners <- if (with_partners) c(`Split Partners` = "split_sections")
 
   if (mode == "concerns") {
@@ -318,14 +375,15 @@ low_enrollment_display_table <- function(rows, mode, split_partners = FALSE) {
   } else {
     rows %>%
       dplyr::ungroup() %>%
-      dplyr::mutate(history_text = dplyr::if_else(is.na(history_text), "—", history_text)) %>%
+      dplyr::mutate(history_text = dplyr::if_else(is.na(history_text), "—", history_text),
+                    listings = dplyr::if_else(is.na(listings), "—", listings)) %>%
       dplyr::select(
         Campus = campus, Dept = department, Course = subject_course, `Sect#` = section,
-        dplyr::all_of(partners), Title = course_title, Term = term, Sects = n_sections,
-        Enrolled = enrolled, `XL Total` = total_enrl, `Course Total` = course_enrl,
+        Title = course_title, Term = term, `Class Size` = total_enrl,
+        `Crosslisted Sections` = listings, Sects = n_sections, `Course Total` = course_enrl,
         `Prior History` = history_text, .band
       ) %>%
-      dplyr::arrange(Enrolled)
+      dplyr::arrange(`Class Size`)
   }
 }
 
@@ -373,13 +431,13 @@ low_enrollment_download_name <- function(page, date = Sys.Date()) {
 #' @param page A `build_low_enrollment_page()` payload.
 #' @return A named list, one short value per chip, in display order: the
 #'   view, the filters the run was made with (`Scope`), the terms and their
-#'   pulls, the thresholds (with the smallest section a list of sections
+#'   pulls, the thresholds (with the smallest section a list of classes
 #'   keeps) and how many are listed. A chip that does not apply to the view is
 #'   absent.
 describe_low_enrollment_scope <- function(page) {
   described <- list(
     View = switch(page$mode,
-      alerts = "Sections, by registrations",
+      alerts = "Classes, by registrations",
       concerns = "Schedule check, by each course's history",
       mixed = "None: terms of two kinds"),
     Scope = .low_enrollment_scope_words(page$opt),
@@ -393,9 +451,9 @@ describe_low_enrollment_scope <- function(page) {
                                    format(page$min_enrl, trim = TRUE))
   }
   listed <- if (low_enrollment_has_rows(page)) nrow(page$review) else 0L
-  thing <- if (identical(page$mode, "concerns")) "course" else "section"
+  things <- if (identical(page$mode, "concerns")) c("course", "courses") else c("class", "classes")
   described$Listed <- paste(format(listed, big.mark = ",", trim = TRUE),
-                            if (listed == 1L) thing else paste0(thing, "s"))
+                            things[[if (listed == 1L) 1L else 2L]])
   described
 }
 
@@ -460,15 +518,15 @@ low_enrollment_view_notes <- function(page) {
       lead = "Registration was still open when these counts were downloaded. ",
       text = paste0(
         "Counts for ", paste(.low_enrollment_pull_labels(moving), collapse = " and "),
-        " were downloaded before registration closed, so sections can still ",
-        "gain or lose students. Compare each section with its history before acting.")
+        " were downloaded before registration closed, so classes can still ",
+        "gain or lose students. Compare each class with its history before acting.")
     )))
   }
   if (isTRUE(page$history_skipped)) {
     notes <- c(notes, list(list(
-      lead = "This list is too long for each section's history. ",
+      lead = "This list is too long for each class's history. ",
       text = paste0(
-        "A run that lists more than ", page$history_limit, " sections leaves the ",
+        "A run that finds more than ", page$history_limit, " sections leaves the ",
         "Prior History column empty. Choose a college or a department to see it.")
     )))
   }
@@ -487,7 +545,7 @@ low_enrollment_mixed_terms_note <- function(page) {
   paste0(
     "These terms need two different lists. Nobody has registered for ", named("concerns"),
     " yet: that gets a schedule check, each scheduled course against its own history. ",
-    "Registrations are in for ", named("alerts"), ": that gets a list of sections. ",
+    "Registrations are in for ", named("alerts"), ": that gets a list of classes. ",
     "Choose one kind and run again."
   )
 }
@@ -499,7 +557,7 @@ low_enrollment_empty_note <- function(page) {
       "Nothing to review. No scheduled course in these filters has averaged under its threshold, ",
       "or within five students of it, and none is without same-season history."))
   }
-  paste0("Nothing to review. No active section in these filters is at its threshold, under it, ",
+  paste0("Nothing to review. No active class in these filters is at its threshold, under it, ",
          "or within a quarter above it.")
 }
 
@@ -513,9 +571,10 @@ low_enrollment_section_words <- function(mode) {
          sentence = paste0("Each scheduled course whose earlier terms averaged at or near the ",
                            "threshold for its level, smallest first."))
   } else if (identical(mode, "alerts")) {
-    list(title = "Sections at or near their threshold",
-         sentence = paste0("Each active section whose class is at, under or just over the ",
-                           "threshold for its level, smallest first."))
+    list(title = "Classes at or near their threshold",
+         sentence = paste0("Each active class that is at, under or just over the threshold for ",
+                           "its level, smallest first. A crosslisted class is one row, with ",
+                           "its sections named."))
   } else {
     stop("[low-enrollment.R] low_enrollment_section_words() has no section for mode '", mode, "'.")
   }
@@ -551,14 +610,14 @@ low_enrollment_method_notes <- function(page) {
       statistics = "low-enrollment#schedule-check"))
   }
   list(
-    start = paste0("We start with the class schedule: every active section in ", terms, " and the students enrolled in it."),
+    start = paste0("We start with the class schedule: every active section in ", terms, " and the students enrolled in it. A class is one section, or the sections crosslisted together."),
     count = c(
-      "XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.",
-      "Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.",
+      "Class Size is the number we compare with the minimum: everyone in the class. The cards for Total Students and Avg Class Size use it, counting each class once.",
+      "A crosslisted class is one row. Crosslisted Sections names each section it is listed as, with that section's own students in parentheses, including sections outside your filters. A class taught on two campuses names each section's campus. The row shows the class's primary section when your filters include it.",
       paste0("Sects is how many sections the course has in the term, and Course Total is everyone in them. Prior History is the course's enrollment in its last ",
              LOW_ENROLLMENT_HISTORY_TERMS, " earlier terms.")),
     compare = c(
-      paste0("We compare each class with the minimum for its level: ", thresholds, ". We list a section if its class is at or under the ",
+      paste0("We compare each class with the minimum for its level: ", thresholds, ". We list a class if it is at or under the ",
              "minimum, or up to a quarter above it."),
       bands),
     left_out = c(
@@ -566,7 +625,7 @@ low_enrollment_method_notes <- function(page) {
       if (page$min_enrl <= 0) "Sections with no students are included."
       else if (page$min_enrl == 1) "Sections with no students."
       else paste0("Sections with fewer than ", format(page$min_enrl, trim = TRUE), " students."),
-      paste0("Prior History is not shown when more than ", page$history_limit, " sections are listed.")),
+      paste0("Prior History is not shown when the run finds more than ", page$history_limit, " sections.")),
     caution = "A small class may be a required course, a capstone, or a section added on purpose. We cannot tell that from the schedule.",
     statistics = "low-enrollment#sections")
 }

@@ -1,8 +1,8 @@
 # Courses > Low Enrollment: the page's payload and view shapes
 # (R/features/low-enrollment.R). The counting underneath is tested in
 # test-low-enrollment.R; these hold what the page adds: which view the chosen
-# terms get, the rows a run lists, the band each is counted in, and what each
-# table and note says.
+# terms get, the rows a run lists (a crosslisted class once), the band each is
+# counted in, and what each table and note says.
 #
 # The fixtures' current term is Fall 2020 (202080). Spring 2020 (202010) has
 # four small active HIST sections at the standard thresholds (lower 12, upper
@@ -13,7 +13,7 @@
 #   HIST 475-001  split, a class of 10                       threshold 10  watch
 context("Low Enrollment page")
 
-test_that("a term with registrations is listed by section, and a schedule nobody has registered for is checked against history", {
+test_that("a term with registrations is listed by class, and a schedule nobody has registered for is checked against history", {
   registered <- build_low_enrollment_page(test_sections, list(term = "202010"),
                                           current_term = 202080L, min_days_after_start = 14L)
   expect_equal(registered$mode, "alerts")
@@ -142,9 +142,10 @@ test_that("a section's band is its class against its own threshold, and a crossl
   counts <- summarize_low_enrollment_bands(page)
   expect_equal(counts[c("critical", "warning", "watch", "buffer", "total")],
                list(critical = 0L, warning = 0L, watch = 2L, buffer = 2L, total = 4L))
-  # The students are the listed sections' own.
-  expect_equal(counts$students, 45L)
-  expect_equal(counts$mean_enrolled, 11.25)
+  # The students are everyone in the listed classes: 12 + 15 + 11 + 10. (The
+  # sections shown have 45 of their own; HIST 584's 3 are in HIST 484's class.)
+  expect_equal(counts$students, 48L)
+  expect_equal(counts$mean_enrolled, 12)
   expect_false("no_history" %in% names(counts))
 })
 
@@ -182,33 +183,101 @@ test_that("the cards say what each band is, in each view's own words", {
   expect_error(low_enrollment_summary_cards(list(), "mixed"), "no cards for mode")
 })
 
-test_that("a registrations table shows the section, its three counts and its history, smallest first", {
+test_that("a registrations table shows the class, its size, its sections and its history, smallest first", {
   page <- build_low_enrollment_page(test_sections, list(term = "202010"),
                                     current_term = 202080L, min_days_after_start = 14L)
+  columns <- c("Campus", "Dept", "Course", "Sect#", "Title", "Term", "Class Size",
+               "Crosslisted Sections", "Sects", "Course Total", "Prior History", ".band")
   upper <- low_enrollment_display_table(low_enrollment_level_rows(page, "upper"), "alerts")
-  expect_named(upper, c("Campus", "Dept", "Course", "Sect#", "Title", "Term", "Sects",
-                        "Enrolled", "XL Total", "Course Total", "Prior History", ".band"))
+  expect_named(upper, columns)
   expect_equal(upper$Course, c("HIST 480", "HIST 490"))
-  expect_equal(upper$Enrolled, c(12L, 15L))
+  expect_equal(upper$`Class Size`, c(12L, 15L))
+  # HIST 480 is also ANTH 480 (XL01); HIST 490's section is not crosslisted.
+  expect_equal(upper$`Crosslisted Sections`, c("HIST 480 001 (12), ANTH 480 001 (0)", "—"))
   expect_equal(upper$`Prior History`, c("No history", "12 (Fa20)"))
   expect_equal(upper$.band, c("watch", "buffer"))
 
-  # The Split tab names each crosslist's partners; its own students and the
-  # combined class are separate columns, and the band follows the combined one.
+  # Every tab has the same columns. The size is the whole class (HIST 484's 8
+  # and HIST 584's 3), the smallest class is first, and the band follows it.
   split <- low_enrollment_display_table(low_enrollment_level_rows(page, "split"), "alerts",
                                         split_partners = TRUE)
-  expect_named(split, c("Campus", "Dept", "Course", "Sect#", "Split Partners", "Title", "Term",
-                        "Sects", "Enrolled", "XL Total", "Course Total", "Prior History", ".band"))
-  expect_equal(split$Course, c("HIST 484", "HIST 475"))
-  expect_equal(split$`Split Partners`, c("HIST 484 / HIST 584", "AMST 475 / HIST 475 / HIST 575"))
-  expect_equal(split$Enrolled, c(8L, 10L))
-  expect_equal(split$`XL Total`, c(11L, 10L))
-  expect_equal(split$.band, c("buffer", "watch"))
-  # Partners are the Split tab's column: the same rows elsewhere go without it.
-  expect_false("Split Partners" %in%
-                 names(low_enrollment_display_table(low_enrollment_level_rows(page, "split"), "alerts")))
+  expect_named(split, columns)
+  expect_equal(split$Course, c("HIST 475", "HIST 484"))
+  expect_equal(split$`Class Size`, c(10L, 11L))
+  expect_equal(split$`Crosslisted Sections`,
+               c("HIST 475 001 (10), AMST 475 001 (0), HIST 575 001 (0)",
+                 "HIST 484 001 (8), HIST 584 001 (3)"))
+  expect_equal(split$.band, c("watch", "buffer"))
   # The column coloured is the one judged, and each view has one.
   expect_true(LOW_ENROLLMENT_JUDGED_COLUMN[["alerts"]] %in% names(upper))
+})
+
+test_that("a crosslisted class is one row, on its primary section, naming every section it is listed as", {
+  run <- function(sections, term, lower, ...) {
+    build_low_enrollment_page(sections, list(term = term, ...), thresholds = c(lower = lower),
+                              current_term = 202080L, min_days_after_start = 14L)
+  }
+  class_of <- function(page, course) page$review[page$review$subject_course == course, ]
+
+  # XL06-S: ANTH 2190C's sections 002 and 003 are one class, 26 + 26 in Spring
+  # 2019 and 25 + 25 in Spring 2020. Each section carries the class's size, so
+  # at a threshold of 60 the run finds both, in each term.
+  springs <- run(test_sections, c("201910", "202010"), 60)
+  anth <- class_of(springs, "ANTH 2190C") %>% dplyr::filter(!is.na(crosslist_group))
+  # One row a class a term: the same group code in another term is another class.
+  expect_equal(anth$term, c(202010L, 201910L))
+  expect_equal(anth$section, c("002", "002"))
+  expect_equal(anth$total_enrl, c(50, 52))
+  expect_equal(anth$n_listings, c(2L, 2L))
+  expect_equal(anth$listings, c("ANTH 2190C 002 (25), ANTH 2190C 003 (25)",
+                                "ANTH 2190C 002 (26), ANTH 2190C 003 (26)"))
+  # Spring 2019's section 004 at EA is not crosslisted: its own class, no sections to name.
+  ea <- class_of(springs, "ANTH 2190C") %>% dplyr::filter(is.na(crosslist_group))
+  expect_equal(ea$section, "004")
+  expect_true(is.na(ea$listings))
+
+  # The row is the primary section's, whichever sorts first: here 003 is made primary.
+  moved <- test_sections %>% dplyr::mutate(crosslist_primary = dplyr::if_else(
+    term == 202010L & crosslist_group %in% "D9", crn == "XL018", crosslist_primary))
+  expect_equal(class_of(run(moved, "202010", 60), "ANTH 2190C")$section, "003")
+
+  # Fall 2020 at a threshold of 80. EC-07: BIOL 2305's three sections (24, 24,
+  # 23) are a class of 71. EC-06: BIOL 300C's sections 001 to 003 are a class
+  # of 92, and the primary, 001, has no students of its own, so the run does
+  # not hold it: the class is shown on 002, and 001 is still named.
+  fall <- run(test_sections, "202080", 80)
+  expect_equal(class_of(fall, "BIOL 2305")$listings,
+               "BIOL 2305 001 (24), BIOL 2305 002 (24), BIOL 2305 003 (23)")
+  biol_300c <- class_of(fall, "BIOL 300C")
+  expect_equal(biol_300c$section, "002")
+  expect_equal(biol_300c$total_enrl, 92)
+  expect_equal(biol_300c$listings, "BIOL 300C 001 (0), BIOL 300C 002 (45), BIOL 300C 003 (47)")
+  # No class is listed twice, and the cards count each class's students once.
+  crosslisted <- fall$review[!is.na(fall$review$crosslist_group), ]
+  expect_equal(anyDuplicated(crosslisted[c("term", "crosslist_group")]), 0L)
+  expect_equal(summarize_low_enrollment_bands(fall)$total, nrow(fall$review))
+  expect_equal(summarize_low_enrollment_bands(fall)$students, sum(fall$review$total_enrl))
+
+  # A section in another department is named though the run is one department's.
+  hist <- run(test_sections, "202010", 12, dept_code = "HIST")
+  expect_equal(class_of(hist, "HIST 480")$listings, "HIST 480 001 (12), ANTH 480 001 (0)")
+
+  # A class taught on two campuses at once is one class. Here HIST 584 is the
+  # online section of HIST 484's class of 11, and a primary on its own campus,
+  # as the transform marks one a campus. Both campuses' rows reach the list.
+  two_campuses <- test_sections %>% dplyr::mutate(
+    campus = replace(campus, crn == "XL004", "EA"),
+    crosslist_role = replace(crosslist_role, crn == "XL004", "internal"),
+    crosslist_primary = replace(crosslist_primary, crn == "XL004", TRUE))
+  both <- run(two_campuses, "202010", 12)
+  split <- both$review[both$review$crosslist_group %in% "XL02", ]
+  expect_equal(paste(split$subject_course, split$campus), "HIST 484 ABQ")
+  expect_equal(split$total_enrl, 11)
+  expect_equal(split$listings, "HIST 484 001 ABQ (8), HIST 584 001 EA (3)")
+  # Asked for the online campus alone, the class is shown on its section there.
+  online <- run(two_campuses, "202010", 12, course_campus = "EA")
+  expect_equal(paste(online$review$subject_course, online$review$campus), "HIST 584 EA")
+  expect_equal(online$review$listings, "HIST 484 001 ABQ (8), HIST 584 001 EA (3)")
 })
 
 test_that("each table lists the smallest first, whatever order the rows arrive in", {
@@ -218,8 +287,8 @@ test_that("each table lists the smallest first, whatever order the rows arrive i
                                         thresholds = c(lower = 20, upper = 20, split = 20, grad = 20),
                                         current_term = 202080L, min_days_after_start = 14L)
   arriving <- low_enrollment_level_rows(sections, "lower")
-  expect_true(is.unsorted(arriving$enrolled))
-  expect_equal(low_enrollment_display_table(arriving, "alerts")$Enrolled,
+  expect_true(is.unsorted(arriving$total_enrl))
+  expect_equal(low_enrollment_display_table(arriving, "alerts")$`Class Size`,
                c(18L, 20L, 20L, 21L, 22L, 22L, 22L, 24L, 25L))
 
   schedule_only <- test_sections %>% mutate(enrolled = replace(enrolled, term == 202110L, 0))
@@ -233,7 +302,7 @@ test_that("each table lists the smallest first, whatever order the rows arrive i
                c(20, 21, 22, 22, 22, 24, 25, 28, 30, NA, NA))
 })
 
-test_that("a list too long for history lines says so, and its sections show a dash", {
+test_that("a list too long for history lines says so, and its classes show a dash", {
   testthat::local_edition(3)
   # Four sections against a limit of two: the run is too long for history.
   long <- build_low_enrollment_page(test_sections, list(term = "202010"), history_limit = 2L,
@@ -320,7 +389,7 @@ test_that("the scope bar states the view, the run's filters, the pulls, the thre
   }
   expect_snapshot(str(scope_of(list(course_campus = c("ABQ", "EA"), dept_code = "HIST",
                                     level = c("upper", "grad")))))
-  # One section listed is "1 section".
+  # One class listed is "1 class".
   expect_snapshot(str(scope_of(list(course_college = "ARTS", pt = "1", im = "ONL"))))
   expect_error(describe_low_enrollment_scope(modifyList(page, list(opt = list(level = "undergrad")))),
                "Unknown level")
@@ -337,7 +406,9 @@ test_that("each view's section says what it lists and how it is counted", {
                                         current_term = 202080L, min_days_after_start = 14L)
   expect_snapshot(str(low_enrollment_section_words("concerns")))
   expect_snapshot(cat(unlist(low_enrollment_method_notes(schedule)), sep = "\n\n"))
-  expect_snapshot(cat(LOW_ENROLLMENT_SPLIT_NOTE))
+  expect_snapshot(cat(low_enrollment_split_note("alerts")))
+  expect_snapshot(cat(low_enrollment_split_note("concerns")))
+  expect_error(low_enrollment_split_note("mixed"), "no note for mode")
   expect_error(low_enrollment_section_words("mixed"), "no section for mode")
 })
 

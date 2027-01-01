@@ -33,6 +33,9 @@ changelog:
         text: "Credit Hours on Dept Trends counts every campus you choose. A branch campus now has its own charts, where the department and college ones were empty, and leaving Campus blank counts the branches too. The Gen Ed comparison with the college, on Course Demand, does the same. Hovering over a bar now gives the whole term, where it gave one campus at a time."
         tab: "dept-trends"
       - kind: clearer
+        text: "Low Enrollment lists a crosslisted class once. A class listed as two sections, such as an undergraduate and a graduate number taught together, was two rows and was counted twice on the cards. It is now one row: Class Size is everyone in the class, and a new Crosslisted Sections column names each section with its own students, including a section in another department. The cards count classes, and each class's students once."
+        tab: "low-enrollment"
+      - kind: clearer
         text: "Course Dynamics says when a course has no students at the campus you chose, and names the campuses where it does, in place of empty sections."
         tab: "course-dynamics"
       - kind: clearer

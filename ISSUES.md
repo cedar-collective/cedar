@@ -7,10 +7,10 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 29 | D32 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 30 | D33 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
-| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 48 | U50 |
+| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
 
 **Writing one.** A defect is posted the moment it is found, even if it is fixed
 in the same sitting: severity, what it affects, what is wrong with the evidence,
@@ -88,10 +88,11 @@ new number of each entry then open, are in the
 | [D24](#d24--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [D25](#d25--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
 | [D27](#d27--low-enrollment-lists-dissertations-theses-and-independent-study) | Low Enrollment lists dissertations and other individually arranged courses the guide says it leaves out. |
-| [D28](#d28--low-enrollment-lists-one-crosslisted-class-on-several-rows) | Low Enrollment lists a class crosslisted within its department once per listing, and its cards count each. |
+| [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
 | [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
 | [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
-| [D31](#d31--low-enrollments-cutoff-and-order-are-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff, and sorts by a listing's own students. |
+| [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
+| [D32](#d32--a-class-taught-on-two-campuses-at-once-is-two-classes-each-the-size-of-both) | A class crosslisted across two campuses is two classes to the transform, each carrying the whole class's size. |
 
 ---
 
@@ -672,15 +673,18 @@ have such a title (118 codes), and 298 of the 809 red ones.
 the confirmed ones to `institution/unm/excluded_courses.csv`. Decide whether a
 new code is caught by a rule or by a screen that lists candidates.
 
-## D28 — Low Enrollment lists one crosslisted class on several rows
-**Severity:** medium. **Found:** 2027-01-01. **Affects:** Low Enrollment's
-rows and cards.
-**What is wrong:** The guide says a crosslisted course appears once. Each
-listing within the home department keeps its row: in Spring 2027 (as in D27),
-166 classes fill 293 rows, and each row counts in its band's card.
-**Reproduce:** Count the run's rows by `crosslist_code`.
-**Fix:** One row a class, naming its other listings, or cards that count
-classes. Decide which.
+## D28 — The Dept Dashboard's Low Enrollment Review lists one crosslisted class on several rows
+**Severity:** low. **Found:** 2027-01-01. **Affects:** Dept Dashboard > Low
+Enrollment Review. Courses > Low Enrollment lists a class once.
+**What is wrong:** `build_low_enrollment_review()` (`R/branches/enrl.R`,
+projection model source) returns a row for each section of a class crosslisted
+within one subject, each carrying the class's size. Spring 2027, Albuquerque
+and online, pulled 2026-12-26: Electrical and Computer Engineering's review
+holds 60 rows for 52 classes, Anthropology's 11 for 8.
+**Reproduce:** `get_dashboard_enrollment_flags()` for ECE; count its rows by
+term and `crosslist_group`.
+**Fix:** Show a class once as the page does (`.low_enrollment_classes()` in
+`R/features/low-enrollment.R`), from a helper both read.
 
 ## D29 — Low Enrollment hides a small class whose home listing has no students
 **Severity:** medium; a small class is missing with no sign of it. **Found:**
@@ -703,14 +707,34 @@ terms chosen, the earlier one's row lists itself.
 **Reproduce:** Run Fall 2024 for HIST.
 **Fix:** Keep only terms before each row's own term.
 
-## D31 — Low Enrollment's cutoff and order are not what the page says
+## D31 — Low Enrollment's cutoff is not what the page says
 **Severity:** low. **Found:** 2027-01-01. **Affects:** Low Enrollment.
 **What is wrong:** The page lists a class up to a quarter above its minimum,
 but the limit is rounded up: 7 against 5 (140%) and 13 against 10 are listed,
-66 rows in Spring 2027 (as in D27). "Smallest first" sorts by Enrolled, the
-listing's own students, where the class (XL Total) is what is judged.
+54 of 1,692 classes in Spring 2027 (as in D27).
 **Reproduce:** Keep the run's rows with `total_enrl > 1.25 * .threshold`.
-**Fix:** Compare with the unrounded limit, and sort by XL Total.
+**Fix:** Compare with the unrounded limit (`R/branches/enrl.R`, projection
+model source).
+
+## D32 — A class taught on two campuses at once is two classes, each the size of both
+**Severity:** not measured; it matters where class sizes are added across
+campuses. **Found:** 2027-01-01. **Affects:** every reader of
+`crosslist_primary`, `crosslist_role` or `total_enrl` over more than one
+campus. Checked only on Low Enrollment, which names a class by term and group
+(`CROSSLIST_CLASS_KEY`).
+**What is wrong:** The registrar's crosslist code is one class within a term.
+The transform groups by term, campus and code, so a class with a main-campus
+section and an online one has a primary section on each campus, and each
+carries `total_enrl` for the whole class. Spring 2027, pulled 2026-12-26: 23
+of 751 active codes are on both ABQ and EA, each with a course code in common
+across the two, and in 22 the total on every row is the sum over both
+campuses. A reader that adds home sections' `total_enrl` over the two counts
+those classes twice.
+**Reproduce:** Active Spring 2027 sections with a `crosslist_group`, grouped
+by the code alone: count the campuses.
+**Fix:** Decide what such a class is to CEDAR: one class with one home, or a
+class a campus with its own students. `test-architecture.R` holds the
+transform's key to campus, so the present grouping is a decision, not a slip.
 
 # Enhancements
 
@@ -1085,6 +1109,15 @@ in `R/branches/enrollment-projection-inputs.R` (projection model source, so it
 changes with a model version), and the term's last two digits read by hand in
 `R/branches/relative-terms.R` and `R/cones/course-adjacency.R`. *Done when:*
 they use `add_census_enrl()` and `add_term_type_col()`.
+
+**U50 — A crosslisted class's sections are looked up three ways.**
+`crosslist_class_listings()` (`R/branches/crosslist-classes.R`) returns every
+active section of a class, for Low Enrollment. `seatfinder_shared_listings()`
+(`R/cones/seatfinder.R`) and the `listings` frame inside
+`attach_enrollment_section_counts()` (`R/features/enrollment.R`) each read the
+schedule for the same sections their own way, by campus. *Done when:* both
+read the branch helper, or say why a class on their page is one campus's
+(D32).
 
 **U5 — `max(term)` uses to review against the right-edge policy.** Many are a
 legitimate per-student latest term, but are not marked. `test-architecture.R`

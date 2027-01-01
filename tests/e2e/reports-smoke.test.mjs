@@ -736,9 +736,9 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         output: document.getElementById('low_enrollment-le_output')?.innerText || '',
         scope: document.getElementById('low_enrollment-le_filter_summary')?.innerText || '',
       }));
-      assert.match(lowEnrl.output, /Total Sections|Nothing to review/i);
+      assert.match(lowEnrl.output, /Total Classes|Nothing to review/i);
       assert.doesNotMatch(lowEnrl.output, /Schedule check/);
-      assert.match(lowEnrl.scope, /Sections, by registrations/i);
+      assert.match(lowEnrl.scope, /Classes, by registrations/i);
       assert.match(lowEnrl.scope, /Lower 12, Upper 12, Split 10, Graduate 5/i);
     });
 

@@ -215,8 +215,8 @@ concepts:
     who reached 120 credits, and shows how many graduated, stayed or left.
   low-enrollment.sections: >-
     Each row is a class with few students in the term you chose, compared with the minimum
-    size your college expects at its level. A crosslisted class is judged by
-    everyone in the room, under all its codes. The color shows how far under
+    size your college expects at its level. A crosslisted class is one row,
+    judged by everyone in the room, under all its codes. The color shows how far under
     the minimum it is. Green rows are over it, but close enough to fall under
     if a few students drop.
   low-enrollment.schedule-check: >-

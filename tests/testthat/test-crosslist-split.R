@@ -325,3 +325,54 @@ test_that("keep_home_sections errors loudly when crosslist columns are missing",
     "requires columns"
   )
 })
+
+# =============================================================================
+# A class's sections (R/branches/crosslist-classes.R)
+# =============================================================================
+
+test_that("a crosslisted class's active sections are read over the whole schedule, the primary first", {
+  # XL02 (HIST 484 with 8, HIST 584 with 3) and XL05 (HIST 475 with its two
+  # partners), each asked for by its home row alone.
+  classes <- test_sections %>%
+    filter(term == 202010L, subject_course %in% c("HIST 484", "HIST 475"))
+  listings <- crosslist_class_listings(test_sections, classes)
+  expect_equal(paste(listings$subject_course, listings$section, listings$enrolled),
+               c("HIST 484 001 8", "HIST 584 001 3",
+                 "HIST 475 001 10", "AMST 475 001 0", "HIST 575 001 0"))
+  lines <- summarize_class_listings(listings)
+  expect_equal(lines$crosslist_group, c("XL02", "XL05"))
+  expect_equal(lines$n_listings, c(2L, 3L))
+  expect_equal(lines$listings, c("HIST 484 001 (8), HIST 584 001 (3)",
+                                 "HIST 475 001 (10), AMST 475 001 (0), HIST 575 001 (0)"))
+
+  # XL03's primary is its graduate section, which sorts after the other by code.
+  amst <- crosslist_class_listings(test_sections, filter(test_sections, crn == "XL005"))
+  expect_equal(amst$subject_course, c("AMST 599", "AMST 499"))
+
+  # A group code names a class within one term: D9 is ANTH 2190C's pair in
+  # three springs, and Spring 2020's class is its two sections alone.
+  d9 <- crosslist_class_listings(
+    test_sections, tibble::tibble(term = 202010L, crosslist_group = "D9"))
+  expect_equal(d9$crn, c("XL017", "XL018"))
+
+  # A class taught on two campuses is one class: here HIST 584 is the online
+  # section of HIST 484's class, and each section's campus is named.
+  two_campuses <- test_sections %>% mutate(campus = replace(campus, crn == "XL004", "EA"))
+  across <- crosslist_class_listings(two_campuses, classes)
+  expect_equal(across$campus[across$crosslist_group == "XL02"], c("ABQ", "EA"))
+  expect_equal(summarize_class_listings(across)$listings[[1]],
+               "HIST 484 001 ABQ (8), HIST 584 001 EA (3)")
+
+  # A cancelled section is not one of the class's sections.
+  cancelled <- test_sections %>% mutate(status = replace(status, crn == "XL004", "C"))
+  expect_equal(summarize_class_listings(crosslist_class_listings(cancelled, classes))$listings[[1]],
+               "HIST 484 001 (8)")
+
+  # A section that is not crosslisted names no class.
+  standalone <- test_sections %>% filter(is.na(crosslist_group)) %>% head(3)
+  expect_equal(nrow(crosslist_class_listings(test_sections, standalone)), 0L)
+  expect_error(crosslist_class_listings(select(test_sections, -status), classes), "status")
+  expect_error(crosslist_class_listings(test_sections, select(classes, -crosslist_group)),
+               "crosslist_group")
+  expect_error(summarize_class_listings(select(listings, -enrolled)), "enrolled")
+})
