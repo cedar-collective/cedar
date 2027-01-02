@@ -80,7 +80,7 @@ enrollment_projection_defaults <- function() {
     # saturation_fill_threshold): demand is then at least the spine plus the
     # distinct students left waiting who are on no campus's class list in the
     # market, because the observed count was clipped by the seats offered
-    # (0.22.0; ISSUES.md I27). Seats are judged on the first
+    # (0.22.0). Seats are judged on the first
     # day, not at census: three weeks of drops (census is the 15th day of
     # instruction; the term calendar in AGENTS.md) let a course full on day
     # one read 95% at census (0.21.0). The two deltas read the term immediately
@@ -142,7 +142,7 @@ enrollment_projection_defaults <- function() {
     # None is High, up to seat_consistency_moderate_max_moves is Moderate,
     # more is Low. A seat move alone does not say whose a miss was: that is
     # read per past forecast term, from whether the course was near full
-    # (projection_fold_miss_cause(); ISSUES.md I40).
+    # (projection_fold_miss_cause()).
     seat_consistency_change = 0.10,
     seat_consistency_moderate_max_moves = 1L,
     # Students left waiting in the term just finished (schema 26) are context,
@@ -384,7 +384,7 @@ projection_capacity_metrics <- function(
 
 # The first-day occupancy a yes/no fill judgement may read. A complete count is
 # itself. While a term's later sessions have not begun (a second-half session
-# pulled mid-term, ISSUES.md I28), the sections that have begun give a lower
+# pulled mid-term), the sections that have begun give a lower
 # bound: if it already reaches the threshold against ALL the term's seats, the
 # true fill does too, so the bound settles the judgement and is returned.
 # Below the threshold it settles nothing and the term stays unknown. Never use

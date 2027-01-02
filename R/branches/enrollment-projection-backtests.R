@@ -716,7 +716,7 @@ select_projection_methods <- function(candidates, performance, backtests,
         !is.finite(wape) ~ "Unrated",
         # Shown to readers as Reliability: High, Moderate, Low (0.23.0; it
         # was Close, Fair, Poor). Whose a Low course's misses were is read
-        # per past forecast term (projection_fold_miss_cause(); ISSUES.md I40).
+        # per past forecast term (projection_fold_miss_cause()).
         wape <= as.numeric(projection_option(opt, "accuracy_close_max_wape")) ~ "High",
         wape <= as.numeric(projection_option(opt, "accuracy_fair_max_wape")) ~ "Moderate",
         TRUE ~ "Low"

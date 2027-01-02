@@ -210,12 +210,12 @@ build_one_enrollment_projection <- function(args, repo_root, refreshing) {
 # The lock is a directory, released by the caller's on.exit(). A failed create
 # has two causes that need different hands: a lock already there, or a
 # projections directory this process cannot write, which once passed for a
-# stale lock every morning (I19). Say which.
+# stale lock every morning. Say which.
 #
 # on.exit() never runs in a process that is killed (a deploy's SSH timeout, an
 # out-of-memory kill, an interrupted `docker compose run`), and a lock left
-# that way blocked every later refresh until someone removed it by hand
-# (ISSUES.md I6). So a held lock carries a sign of life: a small shell loop
+# that way blocked every later refresh until someone removed it by hand.
+# So a held lock carries a sign of life: a small shell loop
 # beside the build touches `heartbeat` in the lock every few seconds for as
 # long as the owning R process exists. A lock whose heartbeat has stopped for
 # `stale_after` seconds belongs to a process that is gone, and the next run
@@ -247,7 +247,7 @@ take_projection_lock <- function(
     stop("[projections] Cannot create the rebuild lock -- ",
          if (is.null(reason)) lock_path else reason, ". The projections ",
          "directory must be writable; in production, build through the ",
-         "cedar-projections service (ISSUES.md I19).", call. = FALSE)
+         "cedar-projections service.", call. = FALSE)
   }
   if (!created) {
     beat_path <- file.path(lock_path, "heartbeat")
@@ -264,7 +264,7 @@ take_projection_lock <- function(
            " (taken ", format(file.mtime(lock_path), "%Y-%m-%d %H:%M"),
            ", last sign of life ", format(last_alive, "%Y-%m-%d %H:%M:%S"),
            "). A lock whose build was killed is taken over by the next run ",
-           "once it has shown none for ", limit, " seconds (ISSUES.md I6).",
+           "once it has shown none for ", limit, " seconds.",
            call. = FALSE)
     }
     message("[projections] Taking over the rebuild lock of a build that is gone: ",

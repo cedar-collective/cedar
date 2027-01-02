@@ -231,7 +231,7 @@ cedar_report_edges <- function(students, degrees = NULL) {
 #'
 #' The one definition of an in-progress term, which every label reads: a term
 #' whose grades have not posted is labelled in progress whether or not its
-#' registration has settled (I58: Courses Taken shaded Fall 2026 in its charts
+#' registration has settled (Courses Taken once shaded Fall 2026 in its charts
 #' and called it settled in its tables).
 #'
 #' @param term Term codes.

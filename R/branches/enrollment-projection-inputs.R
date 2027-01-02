@@ -61,7 +61,7 @@ prepare_projection_enrollment_history <- function(cl_enrls, courses = NULL,
 # read 95% at census. Sections are sized for projected registrations (0.23.0). It is NA, never a partial count, for a term whose class lists
 # carry no status dates or were pulled before a section began;
 # `first_day_basis` says which, and `first_day_started_enrl` is the count over
-# the sections that had begun (ISSUES.md I28, projection_judged_first_day()).
+# the sections that had begun (projection_judged_first_day()).
 prepare_projection_market_enrollment_history <- function(students, sections,
                                                          courses, campuses,
                                                          market_id,
@@ -153,7 +153,7 @@ projection_market_classlist_rows <- function(students, courses, campuses,
 # Each delivery campus's own first day, per course and term: distinct students
 # across that campus's colleges and sessions. The forecast pools the market;
 # this keeps a campus that filled on day one visible beside one that had room
-# (ISSUES.md M36). It never feeds a projection.
+# (ISSUES E33). It never feeds a projection.
 prepare_projection_delivery_first_day <- function(students, sections, courses,
                                                   campuses,
                                                   through_term = NULL) {
@@ -482,7 +482,7 @@ projection_additional_sections <- function(recommended_sections,
 # Each student-term's classification and major are cedar_student_terms' (the
 # classification, and the primary major as major_code), never the class list's
 # (0.29.0; ADR-001 step 5): the loaded class list carries no student
-# description, and a late pull stamps its classification a step ahead (I47).
+# description, and a late pull stamps its classification a step ahead.
 # Every class-list student-term must have a row there.
 prepare_projection_student_inputs <- function(students, student_terms, target_courses,
                                               campuses = NULL,
@@ -502,7 +502,7 @@ prepare_projection_student_inputs <- function(students, student_terms, target_co
   )
   # The projections read the classification as pulled, the value they were
   # fitted and their accuracy published on, not the term's classification at
-  # its start (ISSUES I92): an entering student's first term has none, which
+  # its start (ISSUES D4): an entering student's first term has none, which
   # would empty the incoming first-semester signal. Moving them is a model
   # change of its own.
   describe <- function(rows) {
@@ -660,7 +660,7 @@ prepare_projection_waitlist_history <- function(students, courses, campuses,
   # so a student holding an EA seat while waiting at ABQ survives it. The
   # floor adds these students to the market's class-list total, which already
   # counts anyone with a non-waitlist row on either campus (registered, or an
-  # earlier drop), so they are removed first (ISSUES.md I27).
+  # earlier drop), so they are removed first.
   on_class_list <- scoped %>%
     dplyr::filter(!registration_status_code %in% STATUS_WAITLIST) %>%
     # CAMPUS_ROLLUP: membership of the pooled market's class list, either campus.
@@ -694,8 +694,8 @@ prepare_enrollment_projection_inputs <- function(cl_enrls, sections, students,
                                                  intersession_parts_of_term) {
   # December intersession is out of the forecast (0.24.0). It starts weeks
   # after the term's first day, so its seats left a course's first day unknown
-  # until December (ISSUES.md I28), and it registers after a Fall settles, so
-  # its students read the Fall spine from a partial Fall (I35). Its sections
+  # until December, and it registers after a Fall settles, so
+  # its students read the Fall spine from a partial Fall. Its sections
   # and class-list rows leave here, so no demand, seat or first-day count reads
   # them. (cl_enrls only supplies prior counts for the target's sections.)
   drop_intersession <- function(rows) {

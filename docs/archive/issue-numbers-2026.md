@@ -2,10 +2,9 @@
 
 Until 2026-12-31 defects were numbered I and improvements M. Entries open that
 day have new numbers in [`ISSUES.md`](../../ISSUES.md); every other I or M number
-is closed, and its entry is in [issues-2026.md](issues-2026.md). The projections'
-model-source files still cite old numbers, because an edit to one rebuilds both
-bundles at deploy, and so do the notes in the
-`institution/` files, because an edit to a mapping file rebuilds tables.
+is closed, and its entry is in [issues-2026.md](issues-2026.md). The notes in the
+`institution/` files still cite old numbers, because an edit to a mapping file
+rebuilds tables.
 
 | Old | New | Entry |
 |---|---|---|

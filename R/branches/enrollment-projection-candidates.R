@@ -63,7 +63,7 @@ projection_first_day_retention_for_row <- function(history, row, target_term,
 # carries floating-point noise that differs by platform: NATV 1150's
 # c(109, 120, 122) fits exactly 130, which Linux computed as 130 and macOS as
 # 129.99999999999997, so one seat gap included the course on one machine and
-# not the other (ISSUES.md I34). A gap within that noise of the minimum meets it.
+# not the other. A gap within that noise of the minimum meets it.
 projection_seat_gap_reached <- function(gap, min_gap) {
   gap >= min_gap - sqrt(.Machine$double.eps)
 }
@@ -240,7 +240,7 @@ projection_spine_floor <- function(spine_row, section_history, waitlist_history,
     "projection_spine_floor()"
   )
   # A term whose later sessions had not begun at the pull is judged on the
-  # sections that had, when they alone settle it (ISSUES.md I28).
+  # sections that had, when they alone settle it.
   first_day_basis <- spine_row$first_day_basis[[1]]
   first_day <- projection_judged_first_day(
     spine_row$first_day_enrl[[1]], spine_row$first_day_started_enrl[[1]],
@@ -314,7 +314,7 @@ projection_spine_floor <- function(spine_row, section_history, waitlist_history,
   # The floor is in the spine's units: the ever-registered total plus the
   # waiting students, none of whom is on the market class list. Adding the
   # waitlist to first-day enrollment instead let the term's early-drop churn
-  # absorb it, so 245 waiting students lifted Fall 2027 by 77 (ISSUES.md I27).
+  # absorb it, so 245 waiting students lifted Fall 2027 by 77.
   floor_demand <- spine + waitlisted
   list(
     saturated = TRUE, fill = saturation$fill_rate[[1]], waitlisted = waitlisted,
@@ -327,8 +327,7 @@ projection_spine_floor <- function(spine_row, section_history, waitlist_history,
                " still waiting = ", round(floor_demand))
       } else {
         # The count stopped at the seats, so it understates demand; nothing
-        # measured lifts it, and it is no lower bound on this year (ISSUES.md
-        # I42).
+        # measured lifts it, and it is no lower bound on this year.
         "no waitlist rows retained for that term, so nothing is added to last year's count"
       }
     )
@@ -755,7 +754,7 @@ project_course_method_candidates <- function(inputs, row, target_term,
 # Every applicable adjusted row must reconcile: spine + floor + deltas is the
 # raw projection (floored at zero), the spine term precedes the target, and
 # the floor is exactly the waiting students when the prior term was saturated
-# and zero otherwise, so it stays in the spine's units (ISSUES.md I27).
+# and zero otherwise, so it stays in the spine's units.
 validate_spine_rows <- function(data, caller) {
   if (nrow(data) == 0 || !"method_id" %in% names(data)) return(invisible(TRUE))
   rows <- data %>%

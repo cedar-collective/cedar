@@ -1107,9 +1107,9 @@ cedar_plotly_palette <- function(labels, palette = CEDAR_PALETTE, label_order = 
 # With a server.R in the directory, Shiny reads that file itself for a
 # process's first session, in an environment of its own, and runs the value of
 # its last line: never the `server` global.R made by reading the same file at
-# start (ISSUES M70). So nothing global.R does to its copy reaches a session,
+# start (ISSUES U29). So nothing global.R does to its copy reaches a session,
 # and R compiled the function Shiny holds as sessions ran it: about 3 seconds
-# of the second session's start (I81). These two hand global.R's copy, compiled
+# of the second session's start. These two hand global.R's copy, compiled
 # at start, back to Shiny through server.R's last line.
 
 # global.R: compile the function it read, and note the file it came from.

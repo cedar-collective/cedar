@@ -10,7 +10,7 @@ starts.
 | **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 26 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
-| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
+| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 48 | U51 |
 
 **Writing one.** A defect is posted the moment it is found, even if it is fixed
 in the same sitting: severity, what it affects, what is wrong with the evidence,
@@ -367,8 +367,6 @@ partner code once its row names the class's other codes and their open seats
 (`seatfinder_shared_listings()` does this for Open Seats). For the
 projections, decide first whether a partner's seats belong in the comparison:
 it is model source, so it takes a `model_version` and rebuilds both bundles.
-An outdated comment in `R/branches/enrl.R` (seats "once, under the home
-listing") is model source too and waits for that change.
 
 ## D13 — A refresh run in the evening finds no file from today and stops after the fetch
 **Severity:** low; the scheduled 10:05 UTC refresh is not affected. **Found:**
@@ -1274,12 +1272,6 @@ no reader. `global.R`'s read of `ui.R` also puts `cedar_sections`,
 environment, where `server.R` reads them as bare names (42 lines), so it
 cannot simply go. *Done when:* `ui.R` returns what `global.R` built, as
 `server.R` does, and `server.R` no longer depends on names `ui.R` defines.
-
-**U30 — `build_high_waitlist_review()` has no caller.** Its only reader, the
-Dept Dashboard's High Waitlists section, is gone. It is in
-`R/branches/enrl.R`, projection model source, where an edit rebuilds both
-bundles on deploy, so it was left in place. *Done when:* it is removed in a
-change that rebuilds the bundles anyway.
 
 ### Upkeep: loading and starting
 

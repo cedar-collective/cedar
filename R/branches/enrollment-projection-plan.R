@@ -173,7 +173,7 @@ projection_pressure_bump <- function(enrollment_history, section_history, rows,
       } else {
         # The bump is a share OF last year's count added to the forecast, not
         # a target above last year: where the term just finished moved the
-        # forecast, the plan is not 5% over last year (ISSUES.md I42).
+        # forecast, the plan is not 5% over last year.
         paste0(
           "the bump is ", share_label, " of last ", season, "'s ",
           format(round(spine), big.mark = ","), " registrations",

@@ -21,7 +21,7 @@
 # 0.29.0 (schema 26): each student-term's classification and major are read
 # off cedar_student_terms (ADR-001 step 5): the classification Banner recorded
 # for that term, and the primary major, where the class list stamped a late
-# pull's classification (I47) and was summarised by its most common value.
+# pull's classification and was summarised by its most common value.
 # 0.28.0 (schema 26): reads by course (ADR-001 step 4). The class list, the
 # sections, the scope and the listed sequences are keyed on course_id, so a
 # renamed or renumbered course's earlier offerings are its own history.
@@ -39,7 +39,7 @@
 # feeders no longer cancel it. The adjusted candidate splits its feeder delta
 # the same way, sequence from pooled; the selection rule is unchanged.
 # 0.25.0 (schema 24): a term pulled before one of its later sessions began
-# (ISSUES.md I28) is no longer read as undated. Its begun sessions' first day
+# is no longer read as undated. Its begun sessions' first day
 # is a lower bound on fill, so it settles saturation, the pressure bump and the
 # expansion response only where it already reaches their level, and an
 # unsettled term's note names the session not yet begun. The recent history is
@@ -48,9 +48,9 @@
 # day is flagged full, not near full; and an unknown prior fill says why.
 # 0.24.0 (schema 23): intersession sections (settings.csv
 # intersession_parts_of_term) are left out of every projection input. Their
-# seats made a course's first day unknown until December (ISSUES.md I28), and
-# their students read the Fall spine from a partial Fall (I35). Pressure seat
-# gaps compare with a floating-point tolerance (I34).
+# seats made a course's first day unknown until December, and
+# their students read the Fall spine from a partial Fall. Pressure seat
+# gaps compare with a floating-point tolerance.
 # 0.23.0 (schema 23): the saved bundle also carries what the reader needs to
 # judge a projection -- each aftcast's seat and data conditions and its error
 # source, a seat-consistency axis beside Reliability, and when the target
@@ -65,7 +65,7 @@
 # unchanged.
 # 0.22.0: the saturation floor is the spine plus the students still waiting who
 # are on no campus's class list in the market. It was first-day enrollment
-# plus the waitlist, which the early-drop churn absorbed (ISSUES.md I27).
+# plus the waitlist, which the early-drop churn absorbed.
 # 0.21.0: seats are judged and sized on the first day of classes. Saturation,
 # capacity reached, and section sizing read reconstructed first-day enrollment
 # (calc_first_day_enrl()) instead of census; a term whose first day cannot be
@@ -165,8 +165,7 @@ CEDAR_ENROLLMENT_PROJECTION_GROUPS <- local({
 # figures are in docs/developers/forecasting-lessons.md.
 # Reader-facing names, in the page's words: no "spine", "floor" or "delta".
 # The adjusted forecast is named for what it adds, whatever the season of the
-# term just finished (a Spring for a Fall target read one step ahead,
-# ISSUES.md I41).
+# term just finished (a Spring for a Fall target read one step ahead).
 CEDAR_ENROLLMENT_PROJECTION_METHODS <- c(
   seasonal_last = "Last year's registrations",
   spine_adjusted = "Last year's registrations, adjusted"

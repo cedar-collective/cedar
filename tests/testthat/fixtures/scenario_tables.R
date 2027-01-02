@@ -632,7 +632,7 @@ pd01 <- local({
 #     3.0; F7 is not among the applicants and F8's is blank. F1, F2 and F7
 #     take MATH 162.
 #   X1 has no entering GPA and no valid timeline: a record that begins before
-#     the data, left out as incomplete, never counted as a first term (I148).
+#     the data, left out as incomplete, never counted as a first term.
 #   A third course: M1 and M3 take PHYS 160 with MATH 162; M5 takes it alone.
 #   STAT 145: M5, M6, M7, M8, who all pass CHEM 121.
 #   Pell (pd02$groups): yes M1, M2, M4, M5, L1, L3; no M3, M6, M7, M8, L2;
@@ -3326,7 +3326,7 @@ holds_export_lines <- c(
   ",,,"
 )
 
-# The same export as three files the reader cannot take as written (I79). Read
+# The same export as three files the reader cannot take as written. Read
 # with fread() alone, each comes back looking like a report:
 #   cut_inside_a_cell   the file ends part-way through a third hold's name, as
 #                       a conversion that stops mid-file leaves it: the two
@@ -3700,7 +3700,7 @@ ec01 <- local({
 #   X-J  Spring 2020, away, back in Spring 2021 and gone; 118 earned, no GPA.
 #        105 to 119. The Spring 2021 record was pulled 2021-06-01: after the
 #        term's grades posted and before Fall 2021 began, so it already holds
-#        the term and nothing is added (I108).
+#        the term and nothing is added.
 #   X-K  Spring 2021; 125 earned; a degree dated Spring 2023, past the degree
 #        edge, so not yet a degree. 120 or more.
 # Eight judged last terms: one with a degree, seven left. X-B and X-K are

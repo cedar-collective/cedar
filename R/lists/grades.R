@@ -30,7 +30,7 @@ GRADES_DFW <- c(
 
 # "Not reported": the instructor posted no grade by the deadline. DFW like any
 # other nonpassing grade, and counted apart (`is_nr`), because a term or
-# section full of them reads high for that reason (ISSUES I61).
+# section full of them reads high for that reason (ISSUES D2).
 GRADES_NOT_REPORTED <- c("NR", "RNR")
 
 # AUD is not a final academic outcome, even under DG/DW late-drop status.
@@ -38,7 +38,8 @@ GRADES_NOT_REPORTED <- c("NR", "RNR")
 GRADES_EXCLUDED_FROM_OUTCOMES <- c("AUD")
 
 # Bump when classification changes: a saved cedar_attempts stamped with another
-# version is rebuilt at start (attempts_is_current()). Version 1 is the first
+# version is refused by the app (attempts_is_current()) and rebuilt by the
+# transform, or by the gate at deploy. Version 1 is the first
 # stamped policy and excludes late-drop AUD (DFW definition 3.0.0). This is an
 # artifact compatibility check, not the explanatory record version.
 CEDAR_OUTCOME_POLICY_VERSION <- 1L

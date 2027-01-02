@@ -383,7 +383,7 @@ empty_projection_recent_campus_history <- function() {
 # The recent history's terms again, one row per delivery campus that offered
 # the course: its own sections, seats and first day. The forecast pools the
 # market, so a campus full on the first day can hide behind one with room
-# (ISSUES.md M36). Fill is stored as arithmetic only; which fill counts as
+# (ISSUES E33). Fill is stored as arithmetic only; which fill counts as
 # full is read live from the seat-fill levels where the rows are shown.
 build_projection_recent_campus_history <- function(recent_history,
                                                    delivery_section_history,

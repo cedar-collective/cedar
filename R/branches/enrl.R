@@ -272,10 +272,10 @@ class_list_status_date_coverage <- function(students) {
 #'
 #' `first_day_basis` says which: `"complete"`, `"sessions_pending"` (every row
 #' is dated but some section had not begun when the class list was pulled --
-#' a second-half session during the term, ISSUES.md I28), `"no_start_date"`
+#' a second-half session during the term), `"no_start_date"`
 #' (every row has its status date, but the schedule gives a row's section no
-#' start date, or has no row for it, ISSUES.md I28) or `"undated"` (a status
-#' date is missing, ISSUES.md M32). The two unknowns have different remedies:
+#' start date, or has no row for it) or `"undated"` (a status
+#' date is missing, ISSUES E1). The two unknowns have different remedies:
 #' a re-pull of the class list supplies status dates, and never a start date.
 #' `first_day_started_enrl` counts the same way over the sections that had
 #' begun: equal to `first_day_enrl` when complete, a lower bound on it while
@@ -1537,101 +1537,6 @@ keep_home_sections_compat <- function(sections) {
   }
 }
 
-get_current_course_enrollment_snapshot <- function(sections, dept_code, current_term,
-                                                   campus = NULL) {
-  if (is.null(sections) || nrow(sections) == 0) return(NULL)
-
-  campus_filter <- if (is.null(campus)) character(0) else as.character(campus)
-  campus_filter <- campus_filter[nzchar(campus_filter)]
-
-  current_sections <- sections %>%
-    filter(
-      department == dept_code,
-      term == current_term,
-      status == "A"
-    )
-  if (length(campus_filter) > 0) {
-    current_sections <- current_sections %>% filter(campus %in% campus_filter)
-  }
-  current_sections <- keep_home_sections_compat(current_sections)
-  if (nrow(current_sections) == 0) return(NULL)
-
-  snapshot_keys <- c("subject_course", "course_title", "campus",
-                     intersect(c("college", "part_term"), names(current_sections)),
-                     "term")
-
-  current_sections %>%
-    mutate(
-      .enrl = coalesce(section_metric(., "total_enrl", "enrolled"), 0),
-      .capacity = coalesce(section_metric(., "capacity"), 0),
-      .waiting = coalesce(section_metric(., "waitlist_count"), 0)
-    ) %>%
-    group_by(across(all_of(snapshot_keys))) %>%
-    summarize(
-      n_sections = n(),
-      enrolled = sum(.enrl, na.rm = TRUE),
-      capacity = sum(.capacity, na.rm = TRUE),
-      waiting = sum(.waiting, na.rm = TRUE),
-      fill_rate = if_else(capacity > 0, enrolled / capacity, NA_real_),
-      .groups = "drop"
-    ) %>%
-    mutate(fill_pct = if_else(!is.na(fill_rate), round(100 * fill_rate, 0), NA_real_))
-}
-
-build_high_waitlist_review <- function(sections, course_history, dept_code, current_term,
-                                       campus = NULL, max_history_terms = 3,
-                                       students = NULL) {
-  current_course <- get_current_course_enrollment_snapshot(
-    sections, dept_code, current_term, campus = campus
-  )
-
-  history <- compact_enrl_history_str(course_history, current_term, max_terms = max_history_terms)
-
-  if (!is.null(students)) {
-    if (is.null(current_course)) {
-      current_course <- tibble::tibble(
-        subject_course = character(), course_title = character(), campus = character(),
-        n_sections = integer(), enrolled = numeric(), capacity = numeric(),
-        waiting = numeric(), fill_rate = numeric(), fill_pct = numeric()
-      )
-    }
-    current_context <- current_course %>%
-      dplyr::rename(desr_snapshot_waiting = waiting)
-    demand_opt <- list(
-      term = current_term,
-      course_campus = if (length(campus) > 0) campus else NULL,
-      dept_code = dept_code,
-      uel = TRUE
-    )
-    high_waitlist <- get_classlist_waitlist_demand(
-      students, demand_opt, sections,
-      group_cols = c("campus", "college", "term", "part_term",
-                     "subject_course", "course_title"),
-      count_name = "waiting"
-    )
-    context_keys <- intersect(
-      c("campus", "college", "term", "part_term", "subject_course", "course_title"),
-      intersect(names(high_waitlist), names(current_context))
-    )
-    high_waitlist <- high_waitlist %>%
-      left_join(current_context,
-                by = context_keys,
-                relationship = "many-to-one") %>%
-      left_join(history, by = c("subject_course", "course_title", "campus")) %>%
-      mutate(waitlist_source = "classlist_true_demand") %>%
-      arrange(desc(waiting), desc(enrolled), subject_course)
-  } else {
-    if (is.null(current_course) || nrow(current_course) == 0) return(NULL)
-    high_waitlist <- current_course %>%
-      filter(waiting > 0) %>%
-      left_join(history, by = c("subject_course", "course_title", "campus")) %>%
-      mutate(waitlist_source = "desr_snapshot_fallback") %>%
-      arrange(desc(waiting), desc(enrolled), subject_course)
-  }
-
-  if (nrow(high_waitlist) == 0) NULL else high_waitlist
-}
-
 get_dept_enrollment_trend_signals <- function(sections, dept_code,
                                               term_start = NULL, term_end = NULL,
                                               current_term = NULL, campus = NULL,
@@ -2178,8 +2083,7 @@ get_course_crosslist_classlist_enrl <- function(students, sections, opt) {
   # Counted from the class list, not read off cedar_course_terms (ADR-001 step
   # 7): the family total counts each student once across the listings they
   # registered under, which the table's per-course rows cannot give, and the
-  # listings beside it must come from the same count. The table carries a
-  # crosslisted section's seats once, under the home listing.
+  # listings beside it must come from the same count.
   listings <- calc_cl_enrls(family_students) %>%
     add_first_day_enrl(family_students, family_sections)
   overlap <- summarize_listing_overlap(family_students)
@@ -2882,7 +2786,7 @@ get_enrollment_concerns <- function(courses, opt, n_history_terms = 4) {
   #    has its own history; a regular course matches on number alone, because
   #    its title gets reworded across terms. A course is a topics course when
   #    any of its sections carries a "T:" title, some of its topics do not (the
-  #    rule get_course_enrollment_history() follows; ISSUES.md I36).
+  #    rule get_course_enrollment_history() follows).
   topics_courses <- unique(c(scheduled_courses$course_id[scheduled_courses$is_topics],
                              hist_data$course_id[hist_data$is_topics %in% TRUE]))
   with_topic_title <- function(df) {
@@ -3016,7 +2920,7 @@ get_course_enrollment_history <- function(courses, campus, dept, subj_crse, crse
 
   # The course is its course_id (ADR-001 step 4): the code asked for and every
   # code it succeeded, so a renamed subject or renumbered course keeps one
-  # history (ISSUES.md I37, I45). A code that is on no section row has no
+  # history. A code that is on no section row has no
   # history under any code; it is looked up as itself and returns no rows.
   course_ids <- course_id_of(courses, subj_crse, "get_course_enrollment_history")
 

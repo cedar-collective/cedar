@@ -193,7 +193,7 @@ add_projection_seat_consistency <- function(projections, backtests,
 # whether its seats held, and the error is summed by source. A near-full
 # course's misses follow its seats, which no demand model can see; the misses
 # with seats to spare, or with seats moving against the miss, are the
-# forecast's own (ISSUES.md I40).
+# forecast's own.
 summarize_projection_error_sources <- function(backtests, opt = list()) {
   change_label <- scales::percent(
     as.numeric(projection_option(opt, "seat_consistency_change")), accuracy = 1
@@ -262,7 +262,7 @@ summarize_projection_error_sources <- function(backtests, opt = list()) {
 # forecast's range is rebuilt by the published rule from the course's earlier
 # published forecasts only: plus or minus the 80th percentile of their misses,
 # from one earlier miss on. Split by whether that term's seats held, because
-# the range assumes they do (ISSUES.md M35). Arithmetic over saved aftcasts.
+# the range assumes they do. Arithmetic over saved aftcasts.
 summarize_projection_range_coverage <- function(backtests, opt = list()) {
   change <- as.numeric(projection_option(opt, "seat_consistency_change"))
   empty <- tibble::tibble(
