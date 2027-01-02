@@ -243,13 +243,13 @@ test_that("a crosslisted class is one row, on its primary section, naming every 
 
   # Fall 2020 at a threshold of 80. EC-07: BIOL 2305's three sections (24, 24,
   # 23) are a class of 71. EC-06: BIOL 300C's sections 001 to 003 are a class
-  # of 92, and the primary, 001, has no students of its own, so the run does
-  # not hold it: the class is shown on 002, and 001 is still named.
+  # of 92, and the primary, 001, has no students of its own: the class is
+  # still shown on it.
   fall <- run(test_sections, "202080", 80)
   expect_equal(class_of(fall, "BIOL 2305")$listings,
                "BIOL 2305 001 (24), BIOL 2305 002 (24), BIOL 2305 003 (23)")
   biol_300c <- class_of(fall, "BIOL 300C")
-  expect_equal(biol_300c$section, "002")
+  expect_equal(biol_300c$section, "001")
   expect_equal(biol_300c$total_enrl, 92)
   expect_equal(biol_300c$listings, "BIOL 300C 001 (0), BIOL 300C 002 (45), BIOL 300C 003 (47)")
   # No class is listed twice, and the cards count each class's students once.
@@ -261,6 +261,16 @@ test_that("a crosslisted class is one row, on its primary section, naming every 
   # A section in another department is named though the run is one department's.
   hist <- run(test_sections, "202010", 12, dept_code = "HIST")
   expect_equal(class_of(hist, "HIST 480")$listings, "HIST 480 001 (12), ANTH 480 001 (0)")
+
+  # A class read on a listing nobody registered under is still listed. Here
+  # all 11 of HIST 484's class are registered under HIST 584, which the run
+  # does not read (it reads each class on its home listing).
+  under_partner <- test_sections %>% dplyr::mutate(
+    enrolled = replace(enrolled, crn == "XL003", 0L),
+    enrolled = replace(enrolled, crn == "XL004", 11L))
+  split_class <- class_of(run(under_partner, "202010", 12, dept_code = "HIST"), "HIST 484")
+  expect_equal(split_class$total_enrl, 11)
+  expect_equal(split_class$listings, "HIST 484 001 (0), HIST 584 001 (11)")
 
   # A class taught on two campuses at once is one class. Here HIST 584 is the
   # online section of HIST 484's class of 11, and a primary on its own campus,

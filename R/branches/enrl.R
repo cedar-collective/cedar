@@ -2501,9 +2501,9 @@ is_perennial_low_enrollment <- function(history_data, threshold,
 #' section context, severity coding, and optional prior-history labels used by
 #' the Enrollment tab. Callers can keep the tab's 25% buffer rows or request
 #' strict threshold-only output for compact dashboard cards.
-#' @param min_enrl Minimum section enrollment to include. Defaults to 1 so
-#'   active zero-enrollment schedule artifacts stay out of alert tables; pass
-#'   0 to inspect them explicitly.
+#' @param min_enrl Smallest class to include, by the class's size (a
+#'   crosslisted section's is its class's). Defaults to 1 so active sections
+#'   nobody is in stay out of alert tables; pass 0 to inspect them.
 build_low_enrollment_alerts <- function(courses, opt, thresholds = NULL,
                                         include_buffer = TRUE,
                                         min_enrl = 1L,
@@ -2533,8 +2533,10 @@ build_low_enrollment_alerts <- function(courses, opt, thresholds = NULL,
     ) %>%
     filter(.alert_enrl <= .fetch_limit)
 
+  # The class's size, not the listing's own students: a crosslisted class read
+  # on a listing nobody registered under is still a class with students.
   if (!is.null(min_enrl) && !is.na(min_enrl) && min_enrl > 0) {
-    all_low <- all_low %>% filter(enrolled >= as.integer(min_enrl))
+    all_low <- all_low %>% filter(.alert_enrl >= as.integer(min_enrl))
   }
 
   if (nrow(all_low) == 0) return(NULL)

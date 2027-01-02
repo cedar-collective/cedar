@@ -350,6 +350,8 @@ Ideas with no theme or order yet. Triage moves an item into a theme above, into
   class are listed today; 107 such codes were found on 2027-01-01 (title words,
   a median class of five or fewer). Open: leave them out or mark them, and a
   screen that proposes newly arranged codes for `excluded_courses.csv`.
+  A code that shares its classes with a listed one is a candidate: BIOL 502
+  beside BIOL 402 is 12 of the classes listed for Spring 2027.
 - [ ] **Dept Dashboard: retention and graduation more prominent** (user). Open:
   which figures, and where they sit beside enrollment and credit hours.
 

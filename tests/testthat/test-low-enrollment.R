@@ -142,6 +142,25 @@ test_that("shared low-enrollment builder excludes zero-enrollment rows by defaul
   expect_setequal(include_zero$subject_course, c("HIST 1010", "HIST 1020"))
 })
 
+test_that("the smallest class kept is judged on the class, not on a listing's own students", {
+  # EC-06, Fall 2020: BIOL 300C's sections 001 to 003 are one class of 92, and
+  # nobody is registered under 001 itself. EC-01, Spring 2020: ANTH 490-001 is
+  # an active section of a class nobody is in.
+  alerts <- function(term, ...) {
+    build_low_enrollment_alerts(
+      test_sections, list(term = term, status = "A", uel = TRUE),
+      thresholds = c(lower = 100, upper = 100, split = 100, grad = 100),
+      include_buffer = FALSE, add_history = FALSE, ...
+    )
+  }
+  biol <- alerts(202080L) %>% dplyr::filter(subject_course == "BIOL 300C") %>% dplyr::arrange(section)
+  expect_equal(biol$section, c("001", "002", "003"))
+  expect_equal(biol$enrolled, c(0L, 45L, 47L))
+  expect_equal(biol$.alert_enrl, c(92, 92, 92))
+  expect_false("ANTH 490" %in% alerts(202010L)$subject_course)
+  expect_true("ANTH 490" %in% alerts(202010L, min_enrl = 0)$subject_course)
+})
+
 test_that("shared low-enrollment band collector mirrors Enrollment tab thresholds", {
   alerts <- tibble::tibble(
     subject_course = c("HIST 1010", "HIST 2010", "HIST 390", "HIST 501"),

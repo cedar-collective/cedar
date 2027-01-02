@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 29 | D34 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 28 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
@@ -61,7 +61,6 @@ new number of each entry then open, are in the
 | [D10](#d10--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [D11](#d11--four-readers-do-not-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not read a crosslisted class's seats listing by listing. |
 | [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
-| [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
 | [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
 | [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
 
@@ -666,23 +665,12 @@ Enrollment Review. Courses > Low Enrollment lists a class once.
 projection model source) returns a row for each section of a class crosslisted
 within one subject, each carrying the class's size. Spring 2027, Albuquerque
 and online, pulled 2026-12-26: Electrical and Computer Engineering's review
-holds 27 rows for 19 classes, Anthropology's 11 for 8.
+holds 27 rows for 19 classes, Anthropology's 14 for 9. A row for a listing
+nobody registered under reads Sect Enrl 0 beside its class's total.
 **Reproduce:** `get_dashboard_enrollment_flags()` for ECE; count its rows by
 term and `crosslist_group`.
 **Fix:** Show a class once as the page does (`.low_enrollment_classes()` in
 `R/features/low-enrollment.R`), from a helper both read.
-
-## D29 — Low Enrollment hides a small class whose home listing has no students
-**Severity:** medium; a small class is missing with no sign of it. **Found:**
-2027-01-01. **Affects:** Low Enrollment at its standard settings.
-**What is wrong:** "Smallest section listed" is meant to drop sections nobody
-is in. `build_low_enrollment_alerts()` (`R/branches/enrl.R`, projection model
-source) tests `enrolled`, the listing's own students, not the class. In Spring
-2027 (Albuquerque and online, pulled 2026-12-26) that hides 15 listings whose
-class has students.
-**Reproduce:** Run with Smallest section listed at 0 and keep the rows with
-`enrolled == 0` and `total_enrl > 0`.
-**Fix:** Test the class (`.alert_enrl`).
 
 ## D30 — Low Enrollment's Prior History shows later terms
 **Severity:** medium for a past term; the latest term is right. **Found:**
