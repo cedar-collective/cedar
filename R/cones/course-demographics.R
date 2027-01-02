@@ -460,6 +460,8 @@ plot_demographics_summary <- function(demographics_data, fill_column = "student_
 #'     \item \code{reg_status_code} - Registration status codes to include (default: STATUS_REGISTERED)
 #'     \item \code{course} - Course identifier(s) to filter by
 #'     \item \code{term} - Term code(s) to filter by
+#'     \item \code{uel} - Apply the excluded-course list (default: TRUE); a
+#'       page showing one course asked for by name passes FALSE
 #'     \item Other filtering options supported by \code{filter_class_list()}
 #'   }
 #'
@@ -511,7 +513,9 @@ get_course_demographics <- function(students, student_terms, course_terms, opt =
   message("[course-demographics.R] group_cols: ", paste(opt[["group_cols"]], collapse = ", "))
   message("[course-demographics.R] reg_status_code: ", paste(opt[["reg_status_code"]], collapse = ", "))
 
-  opt$uel <- TRUE
+  # The excluded-course list applies unless the caller turns it off: a page
+  # showing one course asked for by name shows it, listed or not.
+  opt[["uel"]] <- opt[["uel"]] %||% TRUE
   # A classification filter selects on the student-term's classification: the
   # loaded class list carries none (thin_class_list(), ADR-001 step 5).
   if (!is.null(opt[["classification"]])) {

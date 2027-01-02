@@ -2095,7 +2095,10 @@ get_course_crosslist_family_sections <- function(sections, opt) {
     tbl = sections, caller = "get_course_crosslist_family_sections"
   ))
   selected_opt[["status"]] <- "A"
-  selected_opt[["uel"]] <- TRUE
+  # The excluded-course list keeps arranged courses out of lists of courses.
+  # This is one course, asked for by name, and its class whole: neither it
+  # nor a partner listing taught in the same room is dropped for being listed.
+  selected_opt[["uel"]] <- FALSE
   selected_opt[["crosslist"]] <- "all"
   selected <- filter_DESRs(sections, selected_opt) %>% dplyr::ungroup()
   if (nrow(selected) == 0 || !"crosslist_group" %in% names(selected)) {
@@ -2112,7 +2115,7 @@ get_course_crosslist_family_sections <- function(sections, opt) {
   if (nrow(family_keys) == 0) return(selected)
 
   # Preserve filters that describe an offering, not who owns or labels it.
-  family_opt <- list(status = "A", uel = TRUE, crosslist = "all")
+  family_opt <- list(status = "A", uel = FALSE, crosslist = "all")
   for (name in c("term", "term_type", "course_campus", "pt", "im")) {
     if (!is.null(opt[[name]])) family_opt[[name]] <- opt[[name]]
   }
@@ -2268,7 +2271,7 @@ get_course_section_history <- function(sections, opt) {
   selected_opt <- history_opt
   selected_opt[["course"]] <- selected_course
   selected_opt[["status"]] <- "A"
-  selected_opt[["uel"]] <- TRUE
+  selected_opt[["uel"]] <- FALSE  # the course asked for, listed or not
   selected_opt[["crosslist"]] <- "all"
   selected_opt[["group_cols"]] <- c("campus", "term", "term_type")
   selected_summary <- get_enrl(sections, selected_opt) %>%

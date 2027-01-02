@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 30 | D34 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 29 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
@@ -64,7 +64,6 @@ new number of each entry then open, are in the
 | [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
 | [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
 | [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
-| [D33](#d33--course-dynamics-shows-no-students-for-a-course-on-the-excluded-list) | Course Dynamics shows no students for a course on the excluded list, such as a dissertation or a lab listed there. |
 
 **Refresh, deploy and offline tools**
 
@@ -725,23 +724,6 @@ by the code alone: count the campuses.
 class a campus with its own students. `test-architecture.R` holds the
 transform's key to campus, so the present grouping is a decision, not a slip.
 
-## D33 — Course Dynamics shows no students for a course on the excluded list
-**Severity:** medium; a course a reader can pick comes up empty. **Found:**
-2027-01-01. **Affects:** Course Dynamics, for the 446 codes in
-`excluded_courses.csv`.
-**What is wrong:** `get_course_data()` (`R/features/course-report.R`) sets
-`uel = TRUE`, which drops the picked course's own rows with the list's, and
-the course box offers every course. Pulled 2026-12-26:
-`get_course_crosslist_classlist_enrl()` returns no row for BIOL 1110L, which
-has 220 registered students in Fall 2026, nor for ECE 699 or MUSC 1511. On
-the page, ECE 699's Overview sections stand empty and nothing says why.
-**Reproduce:** Pick ECE 699 on Course Dynamics.
-**Fix:** Decide: show a picked course whatever the list says and keep the list
-for the other courses the page names, or leave listed courses out of the box.
-The first reaches `get_course_section_history()` and
-`get_course_crosslist_family_sections()` (`R/branches/enrl.R`, projection
-model source), which apply the list too.
-
 # Enhancements
 
 ### Enhancements: a decision or a source
@@ -1359,7 +1341,8 @@ one-in-four is shown to be the same thing or another.
 (`R/features/enrollment-projections.R`) lists 22 files, and any edit to one, a
 comment included, adds about 45 minutes to the deploy, inside a step stopped
 at 60. `utils.R` is on the list whole, and it is where a general helper goes
-by habit. `./run-tests.sh --changed` and the pull-request check now warn.
+by habit. `R/branches/enrl.R` is on it whole too, and holds Course Dynamics'
+section history and crosslist family functions, which no projection reads. `./run-tests.sh --changed` and the pull-request check now warn.
 Until fixed, put a helper no projection reads in another file (`fmt_count()`
 is in `display-format.R` for this reason). *Done when:* what projections read
 of `utils.R` is a file of its own, or the list is of functions and not files,

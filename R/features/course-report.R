@@ -57,9 +57,11 @@ get_course_data <- function(data_objects, opt, skip_neighbors = FALSE,
   course_data[["term_start"]] <- cedar_report_start_term
   course_data[["term_end"]] <- cedar_report_end_term
 
-  # these should always be set this way
+  # Always active sections. The excluded-course list is not applied: it keeps
+  # arranged courses out of lists of courses, and this page shows the one
+  # course the reader asked for.
   opt$status <- "A"
-  opt$uel <- TRUE
+  opt$uel <- FALSE
 
   # keep students as is for course-neighbors analysis
   filtered_students <- students %>% filter_class_list(opt)

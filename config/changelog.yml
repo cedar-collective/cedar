@@ -36,6 +36,9 @@ changelog:
         text: "Low Enrollment lists a crosslisted class once. A class listed as two sections, such as an undergraduate and a graduate number taught together, was two rows and was counted twice on the cards. It is now one row: Class Size is everyone in the class, and a new Crosslisted Sections column names each section with its own students, including a section in another department. The cards count classes, and each class's students once."
         tab: "low-enrollment"
       - kind: deeper
+        text: "Course Dynamics shows every course you pick. A dissertation, an independent study, a lab or an applied music course that is kept out of course lists came up with empty charts; it now shows its enrollment, sections and students like any other. A class that shares a room with one of those courses counts those students too."
+        tab: "course-dynamics"
+      - kind: deeper
         text: "Low Enrollment leaves out 229 more course numbers that are arranged a student at a time: dissertation and thesis hours, independent study, problems courses and individual music lessons. They filled more than half of the red rows. Internships, practica and capstones that meet as a class are still listed. The same courses are left out of Open Seats and of Dept Trends' enrollment charts, where a department's sections and average class size now count its classes."
         tab: "low-enrollment"
       - kind: clearer

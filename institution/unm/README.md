@@ -306,8 +306,9 @@ practica, clinical courses and capstones that meet as a class were left in.
 
 A code added here leaves every page that applies the list, not only Low
 Enrollment: Dept Trends' enrollment charts, the Dept Dashboard's reviews, Open
-Seats, Waitlists, Cancellations, Drops, Course Dynamics and the projections'
-section history.
+Seats, Waitlists, Cancellations, Drops and the projections' section history.
+Course Dynamics does not apply it: a course asked for by name is shown, with
+every listing of its classes.
 
 ## population_groups.csv
 

@@ -268,6 +268,15 @@ test_that("get_course_demographics excludes early drops from count", {
   expect_equal(sum(result$count), hist_1120_reg)
 })
 
+test_that("get_course_demographics leaves out a listed course unless the caller turns the list off", {
+  rlang::local_bindings(excluded_courses = "HIST 1110", .env = .GlobalEnv)
+  listed <- get_course_demographics(test_students, test_student_terms, test_course_terms, list(course = "HIST 1110"))
+  expect_equal(nrow(listed), 0L)
+  shown <- get_course_demographics(test_students, test_student_terms, test_course_terms,
+                                   list(course = "HIST 1110", uel = FALSE))
+  expect_equal(sum(shown$count), 27)
+})
+
 test_that("get_course_demographics returns empty data frame for nonexistent course", {
   result <- get_course_demographics(test_students, test_student_terms, test_course_terms, list(course = "NONEXISTENT 9999"))
 

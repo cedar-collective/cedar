@@ -160,6 +160,28 @@ test_that("a student who switches crosslist listings counts once, as enrolled", 
   expect_equal(partner$overview$lifecycle$census_enrl, 10)
 })
 
+test_that("the course asked for is shown with its whole class, whatever the excluded list says", {
+  # EC-15's shared section: MATH 3750 (7 registered) and CS 3750 (4) in one room.
+  payload <- function() {
+    assemble_course_enrollment_payload(
+      test_students_xl_switch, test_sections_xl_switch,
+      create_test_opt(list(course = "MATH 3750", course_campus = "ABQ"))
+    )
+  }
+  rlang::local_bindings(excluded_courses = "NONE 0000", .env = .GlobalEnv)
+  unlisted <- payload()
+  expect_equal(unlisted$classlist$registered, 11L)
+  expect_equal(unlisted$overview$sections$department_enrl, 7)
+
+  # The course itself on the list: its sections and students are still shown.
+  rlang::local_bindings(excluded_courses = "MATH 3750", .env = .GlobalEnv)
+  expect_equal(payload(), unlisted)
+
+  # A partner listing on the list: its students sit in the same class.
+  rlang::local_bindings(excluded_courses = "CS 3750", .env = .GlobalEnv)
+  expect_equal(payload(), unlisted)
+})
+
 test_that("first-day enrollment is reconstructed from status dates, or not at all", {
   # EC-15: status dates against a 2021-01-19 first class day; the fixture
   # header lists who was present and why.
@@ -579,6 +601,17 @@ test_that("the whole Course Dynamics payload is keyed on the course", {
     list(course = "HIST 3201", min_n = 1L, data_edges = edges)
   ))
   expect_setequal(outcomes$dfw_trend$term, c(202010L, 202110L))
+
+  # On the excluded list, under either code, the page shows the course as it
+  # does off it: Overview and Rollcall alike.
+  for (listed_code in c("HIST 3201", "HIST 320")) {
+    rlang::local_bindings(excluded_courses = listed_code, .env = .GlobalEnv)
+    listed <- suppressMessages(
+      create_course_base_data(rn_objects, list(course = "HIST 320", skip_cache = TRUE))
+    )
+    expect_equal(listed$overview, base$overview)
+    expect_equal(listed$tables$rollcall_by_class_plot_data, rollcall)
+  }
 })
 
 test_that("a course with no student on the campuses chosen says so, and where it has some", {
