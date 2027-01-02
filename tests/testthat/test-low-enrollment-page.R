@@ -194,8 +194,14 @@ test_that("a registrations table shows the class, its size, its sections and its
   expect_equal(upper$`Class Size`, c(12L, 15L))
   # HIST 480 is also ANTH 480 (XL01); HIST 490's section is not crosslisted.
   expect_equal(upper$`Crosslisted Sections`, c("HIST 480 001 (12), ANTH 480 001 (0)", "—"))
-  expect_equal(upper$`Prior History`, c("No history", "12 (Fa20)"))
+  # Neither ran before Spring 2020, and a term after it is not prior history.
+  expect_equal(upper$`Prior History`, c("No history", "No history"))
   expect_equal(upper$.band, c("watch", "buffer"))
+  # Fall 2020's HIST 490 had 15 students the spring before.
+  fall <- build_low_enrollment_page(test_sections, list(term = "202080"),
+                                    current_term = 202080L, min_days_after_start = 14L)
+  fall_upper <- low_enrollment_display_table(low_enrollment_level_rows(fall, "upper"), "alerts")
+  expect_equal(fall_upper$`Prior History`[fall_upper$Course == "HIST 490"], "15 (Sp20)")
 
   # Every tab has the same columns. The size is the whole class (HIST 484's 8
   # and HIST 584's 3), the smallest class is first, and the band follows it.

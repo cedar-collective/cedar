@@ -2567,22 +2567,28 @@ build_low_enrollment_alerts <- function(courses, opt, thresholds = NULL,
 
   if (isTRUE(add_history) && nrow(all_low) <= history_limit) {
     cedar_debug("[enrl.R] Adding enrollment history for ", nrow(all_low), " low-enrollment rows...")
-    history_keys <- all_low %>%
-      ungroup() %>%
-      distinct(campus, department, subject_course, course_title)
-    histories <- get_course_enrollment_histories(
-      courses,
-      history_keys,
-      n_terms = n_history_terms,
-      exclude_term = current_term,
-      max_term = max_term
-    )
+    # Prior history is the terms before each row's own, and none after
+    # max_term: one lookup for each term listed, so a past term's row never
+    # shows the terms that came after it, nor itself.
+    all_low <- all_low %>% ungroup()
+    histories <- bind_rows(lapply(sort(unique(all_low$term)), function(row_term) {
+      history_keys <- all_low %>%
+        filter(term == row_term) %>%
+        distinct(campus, department, subject_course, course_title)
+      get_course_enrollment_histories(
+        courses,
+        history_keys,
+        n_terms = n_history_terms,
+        exclude_term = row_term,
+        max_term = min(row_term, max_term)
+      ) %>%
+        mutate(term = row_term)
+    }))
 
     all_low <- all_low %>%
-      ungroup() %>%
       left_join(
         histories,
-        by = c("campus", "department", "subject_course", "course_title"),
+        by = c("term", "campus", "department", "subject_course", "course_title"),
         relationship = "many-to-one"
       )
 

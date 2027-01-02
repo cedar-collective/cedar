@@ -161,6 +161,29 @@ test_that("the smallest class kept is judged on the class, not on a listing's ow
   expect_true("ANTH 490" %in% alerts(202010L, min_enrl = 0)$subject_course)
 })
 
+test_that("a row's prior history holds the terms before its own, and none after the latest allowed", {
+  # HIST 1110 at ABQ ran in Spring, Summer and Fall 2020 and Spring 2021 with
+  # 21, 15, 22 and 19 students.
+  history_of <- function(...) {
+    rows <- build_low_enrollment_alerts(
+      test_sections, list(dept_code = "HIST", course_campus = "ABQ", status = "A", uel = TRUE),
+      thresholds = c(lower = 40, upper = 40, split = 40, grad = 40),
+      include_buffer = FALSE, add_history = TRUE, ...
+    )
+    rows <- rows[rows$subject_course == "HIST 1110", ]
+    stats::setNames(rows$history_text, rows$term)
+  }
+  expect_equal(history_of(), c(
+    "202010" = "No history",
+    "202060" = "21 (Sp20)",
+    "202080" = "21, 15 (Sp20, Su20)",
+    "202110" = "21, 15, 22 (Sp20, Su20, Fa20)"
+  )[names(history_of())])
+  expect_setequal(names(history_of()), c("202010", "202060", "202080", "202110"))
+  # Nothing after the latest term allowed, for a row beyond it.
+  expect_equal(history_of(max_term = 202060L)[["202110"]], "21, 15 (Sp20, Su20)")
+})
+
 test_that("shared low-enrollment band collector mirrors Enrollment tab thresholds", {
   alerts <- tibble::tibble(
     subject_course = c("HIST 1010", "HIST 2010", "HIST 390", "HIST 501"),

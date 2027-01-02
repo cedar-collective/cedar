@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 28 | D34 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 27 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
@@ -61,7 +61,6 @@ new number of each entry then open, are in the
 | [D10](#d10--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [D11](#d11--four-readers-do-not-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not read a crosslisted class's seats listing by listing. |
 | [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
-| [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
 | [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
 
 **Refresh, deploy and offline tools**
@@ -671,16 +670,6 @@ nobody registered under reads Sect Enrl 0 beside its class's total.
 term and `crosslist_group`.
 **Fix:** Show a class once as the page does (`.low_enrollment_classes()` in
 `R/features/low-enrollment.R`), from a helper both read.
-
-## D30 — Low Enrollment's Prior History shows later terms
-**Severity:** medium for a past term; the latest term is right. **Found:**
-2027-01-01. **Affects:** Prior History on Low Enrollment.
-**What is wrong:** `build_low_enrollment_alerts()` leaves out only the latest
-chosen term and caps history at `cedar_current_term`, not at the row's own
-term. Fall 2024 HIST 491 shows Sp25, Fa25, Sp26 and Fa26 as prior. With two
-terms chosen, the earlier one's row lists itself.
-**Reproduce:** Run Fall 2024 for HIST.
-**Fix:** Keep only terms before each row's own term.
 
 ## D31 — Low Enrollment's cutoff is not what the page says
 **Severity:** low. **Found:** 2027-01-01. **Affects:** Low Enrollment.
