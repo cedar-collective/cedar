@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 27 | D34 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 26 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
@@ -61,7 +61,6 @@ new number of each entry then open, are in the
 | [D10](#d10--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [D11](#d11--four-readers-do-not-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not read a crosslisted class's seats listing by listing. |
 | [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
-| [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
 
 **Refresh, deploy and offline tools**
 
@@ -670,16 +669,6 @@ nobody registered under reads Sect Enrl 0 beside its class's total.
 term and `crosslist_group`.
 **Fix:** Show a class once as the page does (`.low_enrollment_classes()` in
 `R/features/low-enrollment.R`), from a helper both read.
-
-## D31 — Low Enrollment's cutoff is not what the page says
-**Severity:** low. **Found:** 2027-01-01. **Affects:** Low Enrollment.
-**What is wrong:** The page lists a class up to a quarter above its minimum,
-but the limit is rounded up: 7 against 5 (140%) and 13 against 10 are listed,
-53 of 1,196 classes in Spring 2027 (Albuquerque and online, pulled
-2026-12-26).
-**Reproduce:** Keep the run's rows with `total_enrl > 1.25 * .threshold`.
-**Fix:** Compare with the unrounded limit (`R/branches/enrl.R`, projection
-model source).
 
 ## D32 — A class taught on two campuses at once is two classes, each the size of both
 **Severity:** not measured; it matters where class sizes are added across

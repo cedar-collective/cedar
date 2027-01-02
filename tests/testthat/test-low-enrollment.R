@@ -184,6 +184,34 @@ test_that("a row's prior history holds the terms before its own, and none after 
   expect_equal(history_of(max_term = 202060L)[["202110"]], "21, 15 (Sp20, Su20)")
 })
 
+test_that("a class is listed up to a quarter above its threshold, not rounded up", {
+  # HIST 601 at ABQ, a graduate class: 12, 10 and 8 students in Spring 2020,
+  # Fall 2020 and Spring 2021. A quarter above 6 is 7.5, above 8 is 10.
+  grad_sizes <- function(grad) {
+    rows <- build_low_enrollment_alerts(
+      test_sections, list(dept_code = "HIST", course_campus = "ABQ", status = "A", uel = TRUE),
+      thresholds = c(lower = 12, upper = 12, split = 10, grad = grad),
+      include_buffer = TRUE, add_history = FALSE
+    )
+    sort(rows$.alert_enrl[rows$subject_course == "HIST 601"])
+  }
+  expect_equal(grad_sizes(6), numeric(0))      # 8 is over 7.5
+  expect_equal(grad_sizes(8), c(8, 10))        # 10 is a quarter above 8
+  # The level tabs keep the same limit.
+  fetched <- build_low_enrollment_alerts(
+    test_sections, list(dept_code = "HIST", course_campus = "ABQ", status = "A", uel = TRUE),
+    thresholds = c(lower = 12, upper = 12, split = 10, grad = 8),
+    include_buffer = TRUE, add_history = FALSE
+  )
+  kept <- function(grad) {
+    rows <- collect_low_enrollment_threshold_rows(
+      fetched, c(lower = 12, upper = 12, split = 10, grad = grad), mode = "alerts")
+    sort(rows$.alert_enrl[rows$subject_course == "HIST 601"])
+  }
+  expect_equal(kept(6), numeric(0))
+  expect_equal(kept(8), c(8, 10))
+})
+
 test_that("shared low-enrollment band collector mirrors Enrollment tab thresholds", {
   alerts <- tibble::tibble(
     subject_course = c("HIST 1010", "HIST 2010", "HIST 390", "HIST 501"),

@@ -2453,7 +2453,8 @@ filter_low_enrollment_level <- function(data, level_val, threshold,
     }
   } else {
     if (!".alert_enrl" %in% names(data)) data$.alert_enrl <- data$enrolled
-    fetch_limit <- ceiling(threshold * 1.25)
+    # A quarter above the threshold, not rounded up: 7 is not within a quarter of 5.
+    fetch_limit <- threshold * 1.25
     if (isTRUE(is_split_filter)) {
       data %>% filter(coalesce(is_split, FALSE), .alert_enrl <= fetch_limit)
     } else {
@@ -2528,7 +2529,7 @@ build_low_enrollment_alerts <- function(courses, opt, thresholds = NULL,
   all_low <- all_low %>%
     mutate(
       .threshold = low_enrollment_threshold_for_row(level, is_split, thresholds),
-      .fetch_limit = ceiling(.threshold * fetch_multiplier),
+      .fetch_limit = .threshold * fetch_multiplier,  # not rounded up
       .alert_enrl = coalesce(.alert_enrl, total_enrl, enrolled)
     ) %>%
     filter(.alert_enrl <= .fetch_limit)
