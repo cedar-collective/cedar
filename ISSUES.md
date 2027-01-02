@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 30 | D33 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 30 | D34 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 49 | U51 |
@@ -45,6 +45,7 @@ new number of each entry then open, are in the
 | [D5](#d5--cedar_programs-holds-almost-no-branch-campus-students) | Academic Studies holds almost no branch-campus students, so branch program counts are far too low. Needs its owner. |
 | [D6](#d6--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | The degrees report holds no associate degrees, so branch completions read zero. Needs the report's owner. |
 | [D7](#d7--pre-change-course-ratios-are-confounded-by-career-stage) | Major Changes compares courses across career stages, which favors first-year courses. Deferred on purpose. |
+| [D32](#d32--a-class-taught-on-two-campuses-at-once-is-two-classes-each-the-size-of-both) | A class crosslisted across two campuses is two classes to the transform, each carrying the whole class's size. |
 
 **Privacy**
 
@@ -59,6 +60,11 @@ new number of each entry then open, are in the
 | [D9](#d9--retention-says-graduate-students-have-no-start-on-record-though-many-do) | Retention says graduate students have no start on record, though many do. |
 | [D10](#d10--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [D11](#d11--four-readers-do-not-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not read a crosslisted class's seats listing by listing. |
+| [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
+| [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
+| [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
+| [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
+| [D33](#d33--course-dynamics-shows-no-students-for-a-course-on-the-excluded-list) | Course Dynamics shows no students for a course on the excluded list, such as a dissertation or a lab listed there. |
 
 **Refresh, deploy and offline tools**
 
@@ -87,12 +93,6 @@ new number of each entry then open, are in the
 | [D23](#d23--pages-not-built-ahead-outlast-the-browser-suites-limits-on-the-local-app) | Pages not built ahead outlast the suites' limits on the local app. |
 | [D24](#d24--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [D25](#d25--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
-| [D27](#d27--low-enrollment-lists-dissertations-theses-and-independent-study) | Low Enrollment lists dissertations and other individually arranged courses the guide says it leaves out. |
-| [D28](#d28--the-dept-dashboards-low-enrollment-review-lists-one-crosslisted-class-on-several-rows) | The Dept Dashboard's Low Enrollment Review lists a class crosslisted within its department once per section. |
-| [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
-| [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
-| [D31](#d31--low-enrollments-cutoff-is-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff. |
-| [D32](#d32--a-class-taught-on-two-campuses-at-once-is-two-classes-each-the-size-of-both) | A class crosslisted across two campuses is two classes to the transform, each carrying the whole class's size. |
 
 ---
 
@@ -660,19 +660,6 @@ once.
 
 ---
 
-## D27 — Low Enrollment lists dissertations, theses and independent study
-**Severity:** high; it buries the classes a reader came for. **Found:**
-2027-01-01. **Affects:** Low Enrollment; not checked: the other readers of the
-excluded-course list.
-**What is wrong:** The guide says thesis, dissertation and independent-study
-courses are always excluded. The list names 217 codes and misses many. Spring
-2027, Albuquerque and online, pulled 2026-12-26: 350 of 1,819 listed sections
-have such a title (118 codes), and 298 of the 809 red ones.
-**Reproduce:** Run the page for that term and campus and read the Graduate tab.
-**Fix:** Review the 118 codes (found by title, so each needs a look) and add
-the confirmed ones to `institution/unm/excluded_courses.csv`. Decide whether a
-new code is caught by a rule or by a screen that lists candidates.
-
 ## D28 — The Dept Dashboard's Low Enrollment Review lists one crosslisted class on several rows
 **Severity:** low. **Found:** 2027-01-01. **Affects:** Dept Dashboard > Low
 Enrollment Review. Courses > Low Enrollment lists a class once.
@@ -680,7 +667,7 @@ Enrollment Review. Courses > Low Enrollment lists a class once.
 projection model source) returns a row for each section of a class crosslisted
 within one subject, each carrying the class's size. Spring 2027, Albuquerque
 and online, pulled 2026-12-26: Electrical and Computer Engineering's review
-holds 60 rows for 52 classes, Anthropology's 11 for 8.
+holds 27 rows for 19 classes, Anthropology's 11 for 8.
 **Reproduce:** `get_dashboard_enrollment_flags()` for ECE; count its rows by
 term and `crosslist_group`.
 **Fix:** Show a class once as the page does (`.low_enrollment_classes()` in
@@ -692,7 +679,8 @@ term and `crosslist_group`.
 **What is wrong:** "Smallest section listed" is meant to drop sections nobody
 is in. `build_low_enrollment_alerts()` (`R/branches/enrl.R`, projection model
 source) tests `enrolled`, the listing's own students, not the class. In Spring
-2027 (as in D27) that hides 68 listings whose class has students.
+2027 (Albuquerque and online, pulled 2026-12-26) that hides 15 listings whose
+class has students.
 **Reproduce:** Run with Smallest section listed at 0 and keep the rows with
 `enrolled == 0` and `total_enrl > 0`.
 **Fix:** Test the class (`.alert_enrl`).
@@ -711,7 +699,8 @@ terms chosen, the earlier one's row lists itself.
 **Severity:** low. **Found:** 2027-01-01. **Affects:** Low Enrollment.
 **What is wrong:** The page lists a class up to a quarter above its minimum,
 but the limit is rounded up: 7 against 5 (140%) and 13 against 10 are listed,
-54 of 1,692 classes in Spring 2027 (as in D27).
+53 of 1,196 classes in Spring 2027 (Albuquerque and online, pulled
+2026-12-26).
 **Reproduce:** Keep the run's rows with `total_enrl > 1.25 * .threshold`.
 **Fix:** Compare with the unrounded limit (`R/branches/enrl.R`, projection
 model source).
@@ -735,6 +724,23 @@ by the code alone: count the campuses.
 **Fix:** Decide what such a class is to CEDAR: one class with one home, or a
 class a campus with its own students. `test-architecture.R` holds the
 transform's key to campus, so the present grouping is a decision, not a slip.
+
+## D33 — Course Dynamics shows no students for a course on the excluded list
+**Severity:** medium; a course a reader can pick comes up empty. **Found:**
+2027-01-01. **Affects:** Course Dynamics, for the 446 codes in
+`excluded_courses.csv`.
+**What is wrong:** `get_course_data()` (`R/features/course-report.R`) sets
+`uel = TRUE`, which drops the picked course's own rows with the list's, and
+the course box offers every course. Pulled 2026-12-26:
+`get_course_crosslist_classlist_enrl()` returns no row for BIOL 1110L, which
+has 220 registered students in Fall 2026, nor for ECE 699 or MUSC 1511. On
+the page, ECE 699's Overview sections stand empty and nothing says why.
+**Reproduce:** Pick ECE 699 on Course Dynamics.
+**Fix:** Decide: show a picked course whatever the list says and keep the list
+for the other courses the page names, or leave listed courses out of the box.
+The first reaches `get_course_section_history()` and
+`get_course_crosslist_family_sections()` (`R/branches/enrl.R`, projection
+model source), which apply the list too.
 
 # Enhancements
 

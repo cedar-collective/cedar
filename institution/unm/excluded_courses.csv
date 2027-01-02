@@ -216,3 +216,232 @@ STAT 650,
 STAT 699,
 WGSS 499,
 WGSS 579,
+ANES 510,Independent Study
+APMS 301,"Applied music, Perf Conc; individual lessons in many sections a term"
+APMS 302,"Applied music, Perf Conc; individual lessons in many sections a term"
+APMS 319,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+APMS 320,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+APMS 391,"Applied music, Jr Recital; individual lessons in many sections a term"
+APMS 401,"Applied music, Perf Conc; individual lessons in many sections a term"
+APMS 402,"Applied music, Perf Conc; individual lessons in many sections a term"
+APMS 419,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+APMS 420,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+APMS 491,"Applied music, Sr Recital; individual lessons in many sections a term"
+APMS 501,"Applied music, Principal Area; individual lessons in many sections a term"
+APMS 502,"Applied music, Principal Area; individual lessons in many sections a term"
+APMS 519,"Applied music, Nonprncpl Area; individual lessons in many sections a term"
+APMS 520,"Applied music, Nonprncpl Area; individual lessons in many sections a term"
+APMS 591,"Applied music, Studio Instr Recit; individual lessons in many sections a term"
+ARCH 461,Problems
+ARCH 596,"Project Thesis Preparation; five or more sections a term, nearly all of three students or fewer"
+ARCH 597,"Master's Project; five or more sections a term, nearly all of three students or fewer"
+ARCH 599,Master's Thesis
+ARCH 661,Problems
+ARTE 391,Problems
+ARTE 591,Problems
+ARTE 599,Masters Thesis
+ARTS 495,Independent Study
+ARTS 499,Honors Thesis
+ARTS 595,Graduate Tutorial
+ARTS 699,Dissertation
+BIOC 497,Senior Honors Research
+BIOC 498,Senior Honors Research
+BIOM 410,"Research in Med Sci; five or more sections a term, nearly all of three students or fewer"
+BIOM 599,Master's Thesis
+BIOM 695,Research
+BIOM 699,Dissertation
+BME 551,Problems
+BME 599,Master's Thesis
+BUSA 4510,Problems
+BUSA 4520,Problems
+CBE 491,Undergraduate Research
+CBE 495,CBE Honors Problems I
+CBE 496,CBE Honors Problems II
+CBE 551,Problems
+CBE 599,Master's Thesis
+CBE 699,Dissertation
+CE 551,Problems
+CE 599,Masters Thesis
+CE 650,Research
+CE 699,Dissertation
+CHEM 497,Senior Honors Resrch
+CHEM 498,Senior Honors Resrch
+CLNS 519,Independent Study
+COMP 499,Honors Thesis
+COUN 591,Problems
+COUN 699,Dissertation
+CRP 429,Problems
+CRP 551,Problems
+CRP 589,"Professional Project II; five or more sections a term, nearly all of three students or fewer"
+CRP 599,Master's Thesis
+CS 499,Indiv Study-Undergrd
+CS 551,Indiv Study-Grad
+CS 599,Master's Thesis
+CS 650,Reading and Research
+CS 691,"Sem: Biological Computation; five or more sections a term, nearly all of three students or fewer"
+CS 699,Dissertation
+DANC 497,Independent Study
+DANC 549,"Dance Tech for Grad Students; five or more sections a term, nearly all of three students or fewer"
+DANC 551,Problems
+DANC 597,Independent Study
+DANC 599,Master's Thesis
+DANC 699,Dissertation
+DEHY 507,Problems
+DEHY 599,DH Thesis
+ECE 491,Undergrad Problems
+ECE 493,"Honors Seminar; five or more sections a term, nearly all of three students or fewer"
+ECE 494,Honors Individual Study
+ECE 551,Problems
+ECE 599,Master's Thesis
+ECE 651,Problems
+ECE 699,Dissertation
+EDPY 591,Problems
+EDPY 598,Directed Readings
+EDPY 599,Masters Thesis
+EDPY 696,"Internship; five or more sections a term, nearly all of three students or fewer"
+EDPY 698,Dir Readings Ed Psy
+EDPY 699,Dissertation
+EDUC 391,Problems
+EDUC 591,Problems
+EDUC 597,Direct Rdgs Sec Adult Tchr Ed
+EDUC 598,Directed Rdgs Elem Ed
+EDUC 599,Master's Thesis
+EDUC 691,Problems
+EDUC 698,Dir Rdgs Elem-Sec Tchr Ed
+EDUC 699,Dissertation
+FCS 391,Problems
+FCS 497,Reading & Research Honors I
+FCS 498,Reading & Research Honors II
+FCS 499,Honors Thesis
+FCS 591,Problems
+FCS 595,"Advanced Field Experiences; five or more sections a term, nearly all of three students or fewer"
+FCS 599,Master's Thesis
+FCS 699,Dissertation
+FDMA 496,Independent Study: Production
+FDMA 497,"Ind Study: History Criticism; five or more sections a term, nearly all of three students or fewer"
+FDMA 499,Honors Thesis
+FDMA 596,"Graduate Production Project; five or more sections a term, nearly all of three students or fewer"
+FDMA 597,Graduate Independent Study
+GREK 551,Graduate Problems
+HED 391,Problems
+INTS 497,Undergraduate Research
+LA 599,Master's Thesis
+LAIS 409,Individual Study
+LAW 594,Individual Research
+LEAD 591,Problems
+LEAD 598,Dir Rdgs Ed Lead
+LEAD 698,Dir Rdgs Ed Lead
+LEAD 699,Dissertation
+LLSS 391,Problems
+LLSS 591,Problems
+LLSS 595,"Adv Field Experience; five or more sections a term, nearly all of three students or fewer"
+LLSS 596,"Internship; five or more sections a term, nearly all of three students or fewer"
+LLSS 598,Directed Readings
+LLSS 599,Masters Thesis
+LLSS 696,"Internship; five or more sections a term, nearly all of three students or fewer"
+LLSS 698,Directed Readings
+LLSS 699,Dissertation
+ME 451,Undergrad Problems Fall
+ME 452,Undergrad Problems Spg
+ME 463,UG Honors Thesis
+ME 551,Problems Fall
+ME 552,Problems Spring
+ME 559,"Design Project; five or more sections a term, nearly all of three students or fewer"
+ME 599,Master's Thesis
+ME 699,Dissertation
+MGMT 551,Problems
+MGMT 552,Problems
+MLNG 497,Undergrad Problems
+MLNG 551,Graduate Problems
+MLSL 2992,Directed Studies
+MLSL 325,Adv Directed Studies
+MSET 391,Problems
+MSET 591,Problems
+MSET 599,Master's Thesis
+MUS 351,Undergraduate Problems
+MUS 499,Senior Thesis
+MUS 551,Graduate Problems
+MUS 599,Master's Thesis
+MUSC 1510,"Applied music, T: Perf Conc; individual lessons in many sections a term"
+MUSC 1511,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+MUSC 1512,"Applied music, Non-Major; individual lessons in many sections a term"
+MUSC 1513,"Applied music, Basic Skills; individual lessons in many sections a term"
+MUSC 2510,"Applied music, T: Perf Conc; individual lessons in many sections a term"
+MUSC 2511,"Applied music, Non-Perf Conc; individual lessons in many sections a term"
+MUSC 2512,"Applied music, Non-Major; individual lessons in many sections a term"
+MUSE 551,Graduate Problems
+MUSE 598,"Music Education Project; five or more sections a term, nearly all of three students or fewer"
+MUSE 599,Master's Thesis
+NATV 551,Problems
+NAVA 495,Undergrad Problems
+NE 491,Undergraduate Problems
+NE 495,NE Honors Problems I
+NE 496,NE Honors Problems II
+NE 551,Problems
+NE 599,Master's Thesis
+NE 699,Dissertation
+NSME 599,Masters Thesis
+NSME 650,Research
+NSME 699,Dissertation
+NURS 691,Independent Study
+NURS 699,Dissertation
+NURS 791,Independent Study
+NUTR 391,Problems
+NUTR 495,"Field Experience; five or more sections a term, nearly all of three students or fewer"
+NUTR 497,Reading & Research Honors I
+NUTR 498,Reading & Research Honors II
+NUTR 499,Honors Thesis
+NUTR 591,Problems
+NUTR 599,Master's Thesis
+OCTH 690,Independent Study
+OILS 391,Problems
+OILS 591,Problems
+OILS 596,"Internship; five or more sections a term, nearly all of three students or fewer"
+OILS 598,Directed Readings in OILS
+OILS 599,Masters Thesis
+OILS 696,"Research Practicum; five or more sections a term, nearly all of three students or fewer"
+OILS 698,Directed Readings in OILS
+OILS 699,Dissertation
+PAST 610,Independent Study
+PEP 391,Problems
+PEP 591,Problems
+PEP 595,"Adv Field Experience; five or more sections a term, nearly all of three students or fewer"
+PEP 598,Dir Read Phys Educ
+PEP 599,Masters Thesis
+PEP 691,Problems
+PEP 696,"Internship; five or more sections a term, nearly all of three students or fewer"
+PEP 698,Dir Read Phys Educ
+PEP 699,Dissertation
+PH 593,Independent Studies
+PH 596,"Professional Paper; five or more sections a term, nearly all of three students or fewer"
+PH 599,Master's Thesis
+PH 699,Doctoral Dissertation
+PHRM 597,"Res Prob Pharmaceutical Sci; five or more sections a term, nearly all of three students or fewer"
+PHRM 598,"T: Pharmaceutical Sciences; five or more sections a term, nearly all of three students or fewer"
+PHRM 599,Master's Thesis
+PHRM 699,Dissertation
+PORT 497,Undergraduate Problems
+PORT 551,Graduate Problems
+PORT 599,Masters Thesis
+PT 694,PT Independent Study
+RADS 408,Independent Study
+SPCD 391,Problems
+SPCD 591,Problems
+SPCD 595,"Adv Field Experience; five or more sections a term, nearly all of three students or fewer"
+SPCD 598,Directed Readings
+SPCD 599,Master's Thesis
+SPCD 696,"Internship; five or more sections a term, nearly all of three students or fewer"
+SPCD 699,Dissertation
+THEA 497,Independent Study
+THEA 551,Problems
+THEA 597,Independent Study
+THEA 599,Master's Thesis
+THEA 699,Dissertation
+UHON 399,Individual Study
+UHON 490,Senior Reading and Research
+UHON 491,Senior Honors Thesis
+UHON 499,Individual Study
+WGSS 597,Independent Study
+WR 551,Problems
+WR 552,Problems
+WR 598,"Professional Project; five or more sections a term, nearly all of three students or fewer"

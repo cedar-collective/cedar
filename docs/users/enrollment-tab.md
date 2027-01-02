@@ -23,7 +23,7 @@ Campus, college, department, term, course, instructor, level, part of term, and 
 - **Campus / College / Department / Term / Course** — standard drill-down filters. Term defaults to the current term; use it to select another specific term or a term type (e.g., "Fall" to compare all fall semesters across years).
 - **Group by** — the table's row grain. The default (Term, Course and Course title) gives a row for each course, title, campus and term; clear it for one row per section. Whenever Course is grouped, CEDAR keeps `campus` in the grouping automatically so ABQ, EA, and branch-campus histories do not merge.
 - **Instructor** — filter to a specific instructor; type to search.
-- **Exclude List** — when checked, removes independent studies, thesis credits, dissertation credits, honors credits, and similar special-enrollment courses. The list is the institution's `institution/<id>/excluded_courses.csv` (about 200 course codes at UNM). Uncheck to include them.
+- **Exclude List** — when checked, removes independent studies, thesis credits, dissertation credits, honors credits, and similar special-enrollment courses. The list is the institution's `institution/<id>/excluded_courses.csv` (about 450 course codes at UNM). Uncheck to include them.
 - **Census Min / Census Max** — filter rows by their census after grouping. Min defaults to 1. A row with no registrations has no census, so the filter keeps it, marks it *no registrations*, and the bar above the table counts it. These controls do not restrict Low Enrollment or Trend Explorer.
 
 Click **Gather Enrollments** after adjusting filters.

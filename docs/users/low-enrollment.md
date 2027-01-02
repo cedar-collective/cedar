@@ -69,7 +69,7 @@ A run that finds more than 500 sections leaves Prior History out, and the page s
 
 ## Excluded courses
 
-Independent studies, thesis credits, dissertation credits, honors credits, and similar special-enrollment courses are always excluded. These courses are expected to have very low or individually-arranged enrollment and would otherwise dominate the results. The excluded list is the institution's `institution/<id>/excluded_courses.csv`.
+Dissertation and thesis credits, independent and directed study, problems and research hours, honors credits, individual music lessons and other courses arranged a student or a supervisor at a time are always left out. They are expected to have one or two students a section and would otherwise bury the classes the page is for. Internships, practica, clinical courses and capstones that meet as a class are listed. The excluded list is the institution's `institution/<id>/excluded_courses.csv`.
 
 ---
 

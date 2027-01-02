@@ -290,10 +290,24 @@ Dept Trends > Gen Ed read it live.
 
 Courses left out wherever a computation applies the excluded list
 (`opt$uel = TRUE`): thesis, dissertation, honors-credit, independent-study and
-similar special enrollments, whose counts are real (they stay in enrollment
+similar special enrollments, whose counts are real (they stay in headcount
 and credit-hour totals) but whose rows would otherwise dominate a list of
 courses. `notes` is free text for why a course is here. Converted from
 `R/lists/excluded_courses.R` on 2026-10-16 with three duplicate rows removed.
+
+A code belongs here when its sections are arranged a student or a supervisor
+at a time. The 229 rows added on 2027-01-01 (`notes` gives each one's title)
+were found two ways over the active sections since Spring 2025: by title
+(dissertation, thesis, independent or directed study, problems, research
+hours) with a median class of three students or fewer; or by how the code
+runs, five or more sections a term with nine in ten holding three students or
+fewer (applied music lessons, a section for each supervisor). Internships,
+practica, clinical courses and capstones that meet as a class were left in.
+
+A code added here leaves every page that applies the list, not only Low
+Enrollment: Dept Trends' enrollment charts, the Dept Dashboard's reviews, Open
+Seats, Waitlists, Cancellations, Drops, Course Dynamics and the projections'
+section history.
 
 ## population_groups.csv
 
